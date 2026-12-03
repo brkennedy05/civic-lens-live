@@ -160,7 +160,10 @@ p a.srclink{color:var(--ink);text-decoration:underline;text-underline-offset:2px
   --head:"Instrument Serif",Georgia,"Times New Roman",serif}
 body{font-size:16px;line-height:1.5;-webkit-font-smoothing:antialiased}
 h1,h2,h3,.big,.brand{font-family:var(--head);font-weight:400;letter-spacing:0;font-synthesis:none}
-h1{font-size:36px;line-height:1.05}h2{font-size:26px;line-height:1.1}h3{font-size:21px;line-height:1.15}
+h1{font-size:46px;line-height:1}h2{font-size:32px;line-height:1.05}h3{font-size:25px;line-height:1.1}
+h1,h2,h3{color:var(--navy);-webkit-text-stroke:.5px var(--navy)}
+.body>.col>h1,.body h1{margin-bottom:4px}
+.card h2,.card h3{font-size:26px}
 .big{font-size:38px}
 .phone{box-shadow:0 0 0 1px var(--line),0 24px 60px rgba(24,43,73,.18)}
 .body{padding:22px 20px 28px;gap:20px}

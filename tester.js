@@ -90,7 +90,7 @@ function briefBody(full,noHead){const pa=path(),pe=persona(),td=tasks(),done=td.
 /* ================= screens: join, wait, reveal ================= */
 function vJoin(){const m=S.form;const o=(l,v)=>['<option value="">Choose</option>',...l.map(x=>`<option${x===v?' selected':''}>${x}</option>`)].join('');
  return hero(170)+`<main class="body">
-  <div class="col" style="gap:6px;padding:6px 0"><h1 style="font-size:30px">Talk it over before the vote</h1><p class="mute">See what UCSD student government is about to decide, talk it over with other students, and tell your rep what you think.</p></div>
+  <div class="col" style="gap:6px;padding:6px 0"><h1>Talk it over before the vote</h1><p class="mute">See what UCSD student government is about to decide, talk it over with other students, and tell your rep what you think.</p></div>
   <form class="card" data-f="join" novalidate><span class="eyebrow">About you (shown on your posts)</span>
    <label class="f">Name or nickname<input id="f-name" maxlength="30" value="${esc(m.name)}" autocomplete="nickname"></label>
    <div class="row"><label class="f" style="flex:1">College<select id="f-college">${o(COLLEGES,m.college)}</select></label><label class="f" style="flex:1">Year<select id="f-year">${o(YEARS,m.year)}</select></label></div>
@@ -111,7 +111,7 @@ function vReveal(){const pa=path(),g=myGroup();
  return `<div class="intro">${hero(120)}<main class="body">
   <div class="row"><span class="chip sun">Getting started</span><span class="xs mute">You’ll only see this once</span></div>
   <div class="col pop" style="gap:6px"><div class="row">${pathBadge()}<span class="mute">${isRep()?'You were picked at random to be a':'Your path today'}</span></div>
-   <h1 style="font-size:30px">${pa.label}</h1><p class="mute">${pa.blurb}</p></div>
+   <h1 style="font-size:40px">${pa.label}</h1><p class="mute">${pa.blurb}</p></div>
   ${isRep()?`<div class="card repc"><div class="row"><h2 style="flex:1">You represent ${g.size} students</h2><span class="big">${g.size}</span></div><p class="sm">${groupName(g)}, assigned at random. When voting opens you’ll see how the whole room leans and how your ${g.size} students lean, as percentages. Never who voted what.</p></div>`:''}
   <div class="card hi">${briefBody(false)}</div>
   ${isRep()?'':repCard()}
