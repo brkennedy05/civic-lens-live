@@ -28,7 +28,7 @@ const PATHS={
       {id:'intl',title:'Student still learning how this works',sit:'You’re still learning how student government works here.',cares:'Knowing who decides what.',
        tasks:['Ask a question about something that confuses you','Find a post that answers it, and reply','Check the summary and report any mistake','Vote, and star the post that helped you decide'],starter:{d1:'Who actually decides this, and when?',d2:'Who actually decides this, and when?'}}]}};
 const DECISIONS=[
-  {id:'d1',q:'Drake or Kendrick Lamar?',kind:'advice',body:'College council chairs',date:'Dec 8',sum:'$150,000 left to book one headliner. Pick one.',
+  {id:'d1',q:'Drake or Kendrick for Sun God?',kind:'advice',body:'College council chairs',date:'Dec 8',sum:'$150,000 left to book one headliner. Pick one.',
    opts:[{k:'A',t:'Drake'},{k:'B',t:'Kendrick Lamar'}],
    explain:['There’s $150,000 left in the Sun God budget, and it can book one headliner.','Drake means a big singalong. Most of the crowd will know the hooks.','Kendrick Lamar means a lyric-driven set with a devoted fan base.','This vote is advice. The council chairs pass it to the AS Senate.'],
    summary:['Split: Drake fans want a singalong; Kendrick fans want a lyric-driven set.','Some students worry a lyric-heavy set could lose a big outdoor crowd.','The pick would be paid from an extra $200,000 in the budget.'],errorIdx:2,errorFix:'The pick would be paid from the $150,000 left in the budget.'},

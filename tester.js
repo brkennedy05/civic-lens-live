@@ -36,7 +36,7 @@ function notify(title,sub,dec){S.activity.unshift({title,sub,dec,t:'just now'});
 const rowsFor=d=>store.results[d]?.groups||[];
 
 /* ================= shared pieces ================= */
-const chip=(t,c='')=>`<span class="chip ${c}">${esc(t)}</span>`;
+const chip=(t,c='')=>`<span class="chip ${c}"><span class="ct">${esc(t)}</span></span>`;
 const av=(n,c='')=>`<span class="av ${c}" aria-hidden="true">${esc((n||'?')[0].toUpperCase())}</span>`;
 const hdr=(left,right='')=>`<header class="hdr">${left}<span class="sp"></span>${right}</header>`;
 const brand=`<span class="brand">Civic Lens · UCSD</span>`;

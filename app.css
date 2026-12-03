@@ -225,3 +225,4 @@ details.exp>summary{padding:16px 18px}details.exp .in{padding:0 18px 18px;gap:12
 .resrow .bar{height:18px;border-radius:9px}.resrow .bar i{background:#b9c2d0}.resrow.w .bar i{background:var(--sun)}
 .resrow:not(.w) b{color:var(--mute);font-weight:500}.resrow.w b{font-size:20px}
 .resrow:not(.w) .big{color:var(--mute)}
+.chip .ct{display:block;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
