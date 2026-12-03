@@ -14,8 +14,8 @@ const PATHS={
     personas:[
       {id:'asfinance',title:'AS finance member',sit:'You have seen the festival budget line by line.',cares:'People deciding with the real numbers.',
        tasks:['Share something you know, with a source if you have one','Answer a question','Check the summary and report any mistake','Vote, and star the post that helped you decide'],starter:'Here’s what $150,000 actually buys…'},
-      {id:'nightshift',title:'Price Center night shift',sit:'You worked event nights and know how full the shuttles get.',cares:'Getting students home safely.',
-       tasks:['Share something you know, with a source if you have one','Answer a question','Check the summary and report any mistake','Vote, and star the post that helped you decide'],starter:'Last year the shuttle lines were…'},
+      {id:'nightshift',title:'Price Center night shift',sit:'You worked event nights and know how crowds behave at big shows.',cares:'Getting students home safely.',
+       tasks:['Share something you know, with a source if you have one','Answer a question','Check the summary and report any mistake','Vote, and star the post that helped you decide'],starter:'Last year the crowd for the headliner was…'},
       {id:'senior',title:'Fourth-year who’s been to three Sun Gods',sit:'You’ve seen the festival with a big headliner and with a small one.',cares:'Newer students knowing what to expect.',
        tasks:['Share something you know, with a source if you have one','Answer a question','Check the summary and report any mistake','Vote, and star the post that helped you decide'],starter:'From three years of Sun God, the thing that matters most is…'}]},
   new:{letter:'C',label:'New student',short:'New student',tag:'Join the discussion',
@@ -28,10 +28,10 @@ const PATHS={
       {id:'intl',title:'International first-year',sit:'You arrived in September and are still learning how student government works.',cares:'Knowing who decides what.',
        tasks:['Ask a question about something that confuses you','Find a post that answers it, and reply','Check the summary and report any mistake','Vote, and star the post that helped you decide'],starter:'Who actually decides this, and when?'}]}};
 const DECISIONS=[
-  {id:'d1',q:'Headliner or more shuttles?',kind:'advice',body:'College council chairs',date:'Dec 8',sum:'$150,000 extra this year. Pick one.',
-   opts:[{k:'A',t:'Bigger headliner',d:'Same end time, 11 p.m.',ic:'mic'},{k:'B',t:'More shuttles',d:'6 more buses, ends midnight',ic:'shuttle'}],
-   explain:['There’s $150,000 left in the Sun God budget, and it can only go to one of two things.','A bigger headliner means a better-known artist. The festival still ends at 11 p.m.','More shuttles means 6 extra buses and the festival runs until midnight, so people who commute can stay longer.','This vote is advice. The council chairs pass it to the AS Senate.'],
-   summary:['Split: commuters want shuttles; many first-years want the headliner.','Some students worry a midnight end means longer nights in the dorms.','The money would add 10 more shuttle buses.'],errorIdx:2,errorFix:'The money would add 6 more shuttle buses.'},
+  {id:'d1',q:'SZA or Steve Lacy?',kind:'advice',body:'College council chairs',date:'Dec 8',sum:'$150,000 left to book one headliner. Pick one.',
+   opts:[{k:'A',t:'SZA',d:'R&B hits everyone knows',ic:'mic'},{k:'B',t:'Steve Lacy',d:'Laid-back groove, cult favorite',ic:'mic'}],
+   explain:['There’s $150,000 left in the Sun God budget, and it can book one headliner.','SZA means a big R&B singalong. Most of the crowd will know the words.','Steve Lacy means a laid-back, groove-heavy set with a devoted fan base.','This vote is advice. The council chairs pass it to the AS Senate.'],
+   summary:['Split: SZA fans want a singalong; Steve Lacy fans want a chill, groove-heavy set.','Some students worry a mellow set could lose a big outdoor crowd.','The pick would be paid from an extra $200,000 in the budget.'],errorIdx:2,errorFix:'The pick would be paid from the $150,000 left in the budget.'},
   {id:'d2',q:'Raise the fee $3 a quarter?',kind:'final',body:'AS Senate',date:'Dec 14',sum:'Raises the student activity fee to pay for a bigger Sun God, for two years.',
    opts:[{k:'A',t:'Yes, raise it',d:'$3 a quarter for two years',ic:'check'},{k:'B',t:'No, keep it',d:'Festival stays at this year’s budget',ic:'x'}],
    explain:['Every undergraduate pays a student activity fee each quarter. It funds events like Sun God.','Yes adds $3 a quarter for two years, then it ends on its own.','No keeps the fee and the festival budget where they are.','This is the final vote. The AS Senate decides.'],
@@ -52,12 +52,12 @@ const SEED_PEOPLE={Jordan:W('Jordan','Warren','3rd year','College council rep',t
   Noor:W('Noor','Seventh','Transfer','New transfer student'),Sam:W('Sam','Warren','1st year','First-year in the dorms')};
 const SP=n=>SEED_PEOPLE[n];
 const SEED_ITEMS=[
- {decision:'d1',kind:'off',body:'Council chairs will read every post here before Dec 8. Ask me anything about the two options.',mins_ago:40,who:SP('Jordan')},
- {decision:'d1',kind:'ex',body:'$150,000 buys either a bigger headliner, or 6 more shuttle buses plus one extra hour (ends at midnight).',src:'https://example.org/sungod-budget',mins_ago:34,who:SP('Devon')},
- {decision:'d1',kind:'op',body:'Shuttles first, or I leave before the headliner even starts.',mins_ago:20,who:SP('Lena'),replies:[{body:'Fair, but my dorm has quiet hours after 11.',mins_ago:12,who:SP('Sam')}]},
- {decision:'d1',kind:'q',body:'Would the bigger headliner be announced before tickets go on sale?',mins_ago:18,who:SP('Riley'),replies:[{body:'Last year the lineup came out three weeks before.',mins_ago:10,who:SP('Kai')}]},
- {decision:'d1',kind:'op',body:'Keep the 11 p.m. end. A midnight finish is a lot for a weeknight.',mins_ago:8,who:SP('Sam')},
+ {decision:'d1',kind:'off',body:'Council chairs will read every post here before Dec 8. Ask me anything about the two artists.',mins_ago:40,who:SP('Jordan')},
+ {decision:'d1',kind:'ex',body:'The Sun God budget has $150,000 left, which is enough to book one headliner.',src:'https://example.org/sungod-budget',mins_ago:34,who:SP('Devon')},
+ {decision:'d1',kind:'op',body:'SZA, no question. Everyone knows the words, so the whole field sings along.',mins_ago:20,who:SP('Lena'),replies:[{body:'Fair, but Steve Lacy is better for just hanging out with friends.',mins_ago:12,who:SP('Sam')}]},
+ {decision:'d1',kind:'q',body:'Would the headliner be announced before tickets go on sale?',mins_ago:18,who:SP('Riley'),replies:[{body:'Last year the lineup came out three weeks before.',mins_ago:10,who:SP('Kai')}]},
+ {decision:'d1',kind:'op',body:'Steve Lacy. A chill set fits a long afternoon better than a huge singalong.',mins_ago:8,who:SP('Sam')},
  {decision:'d2',kind:'off',body:'The Senate votes Dec 14. If it passes, the fee ends automatically after two years.',mins_ago:38,who:SP('Priya')},
  {decision:'d2',kind:'ex',body:'$3 a quarter for two years raises about $290,000 a year.',src:'https://example.org/as-fee-proposal',mins_ago:30,who:SP('Ivy')},
- {decision:'d2',kind:'op',body:'I commute and pay for the bus. Another fee for a festival I might leave early is a no.',mins_ago:20,who:SP('Noor'),replies:[{body:'But the shuttles would help you get home too.',mins_ago:12,who:SP('Omar')}]},
+ {decision:'d2',kind:'op',body:'I commute and pay for the bus. Another fee for a festival I might leave early is a no.',mins_ago:20,who:SP('Noor'),replies:[{body:'Fair, but a stronger lineup might make staying worth it.',mins_ago:12,who:SP('Omar')}]},
  {decision:'d2',kind:'q',body:'Who decides this, the Senate or the whole student body?',mins_ago:15,who:SP('Omar'),replies:[{body:'The AS Senate votes. That’s why we’re asking you first.',mins_ago:9,who:SP('Priya')}]}];
