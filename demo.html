@@ -1,0 +1,573 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Civic Lens prototype</title>
+<style>
+/* VOICE: a campus civic tool; steady, trustworthy, a little ceremonial.
+   IDEA: a student-government notice board under Geisel: navy and gold, set in a bookish serif.
+   PICTURE: the working app in a phone, Geisel at sunset on the welcome and home screens.
+   COLOUR and TYPE: navy #182B49, gold #C69214, warm paper ground; Georgia throughout.
+   LAYOUT: phone left, presenter controls right; stacked on small screens with a Demo button. */
+:root{color-scheme:light dark;
+  --stage:light-dark(#0f1d30,#0a1422);--bg:light-dark(#f6f4ef,#101a28);--card:light-dark(#ffffff,#16233a);
+  --soft:light-dark(#ece8de,#1f2e46);--line:light-dark(#d8d3c7,#33435c);--ink:light-dark(#182b49,#e9edf3);
+  --mute:light-dark(#525e6e,#aab4c2);--sun:#c69214;--sun-ink:#182b49;--sun-soft:light-dark(#faf1dc,#3a2f14);
+  --rep:light-dark(#182b49,#c9d4e6);--rep-ink:light-dark(#ffffff,#101a28);--rep-soft:light-dark(#e9edf3,#1f2e46);--warn:light-dark(#9a3412,#fdba74);
+  --navy:#182b49;--serif:Georgia,"Times New Roman",serif}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--stage);color:var(--ink);font:16px/1.45 var(--serif);overflow-x:clip}
+h1,h2,h3{font-family:var(--serif);margin:0;line-height:1.15;text-wrap:balance}
+h1{font-size:26px;font-weight:800}h2{font-size:18px;font-weight:800}h3{font-size:15px;font-weight:700}
+p{margin:0}button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--sun);outline-offset:2px;border-radius:6px}
+.wrap{display:flex;gap:40px;justify-content:center;align-items:flex-start;padding:32px 24px;min-height:100vh}
+.phone{width:390px;height:min(844px,calc(100vh - 64px));background:var(--bg);border-radius:36px;overflow:hidden;position:relative;
+  box-shadow:0 0 0 10px #000,0 30px 80px rgba(0,0,0,.45);display:flex;flex-direction:column}
+#app{flex:1;overflow:auto;display:flex;flex-direction:column;scrollbar-width:none}#app::-webkit-scrollbar{display:none}
+.panel{width:340px;color:#eef2f5;display:flex;flex-direction:column;gap:16px;position:sticky;top:32px}
+.panel h2{font-size:24px;color:#fff}.panel .lab{color:var(--sun)!important}.panel p{color:#b8c4cf}
+.pbox{background:#182b49;border:1px solid #2b4166;border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:10px}
+.pbox .lab{font-size:12px;font-weight:700;color:#8fa1b1;letter-spacing:.04em}
+.seg{display:flex;background:#0f1a24;border-radius:12px;padding:4px;gap:4px}
+.seg button{flex:1;white-space:nowrap;font-size:14px;padding:0 4px;min-height:40px;border:0;border-radius:9px;background:none;color:#b8c4cf;font-weight:600;cursor:pointer;font-family:var(--serif)}
+.seg button[aria-pressed=true]{background:var(--sun);color:var(--navy)}
+.pbtn{min-height:40px;border-radius:10px;border:1px solid #3c557f;background:#20365a;color:#fff;font-weight:600;cursor:pointer;padding:0 12px;font-family:var(--serif)}
+.pbtn.sun{background:var(--sun);border-color:var(--sun);color:var(--navy);font-weight:700}
+.prow{display:flex;align-items:center;gap:8px;justify-content:space-between}
+.demo-fab{display:none}
+/* App chrome */
+.hdr{position:sticky;top:0;z-index:5;min-height:58px;display:flex;align-items:center;gap:10px;padding:10px 16px;background:var(--navy);color:#fff;border-bottom:4px solid var(--sun)}
+.hdr h2,.hdr h1{color:#fff}.hdr .mute{color:#c9d4e6}
+.hdr .chip{border-color:var(--sun);color:#fff;background:transparent}.hdr .chip.rep,.hdr .chip.sun{background:var(--sun);color:var(--navy)}
+.hdr .icbtn{background:transparent;border-color:var(--sun);color:#fff}.hdr .av{background:#2b4166;border-color:var(--sun);color:#fff}
+.brand{font-weight:700;font-size:17px;white-space:nowrap}
+.sp{flex:1}
+.body{padding:16px;display:flex;flex-direction:column;gap:12px;flex:1}
+.tabs{position:sticky;bottom:0;z-index:5;display:flex;background:var(--bg);border-top:1px solid var(--line);padding:8px 4px 12px}
+.tabs button{flex:1;border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;font-weight:600;color:var(--mute);cursor:pointer;position:relative;min-height:44px}
+.tabs button[aria-current=page]{color:var(--ink);font-weight:800}
+.tabs button[aria-current=page] svg{color:var(--sun)}.tabs button{font-family:var(--serif)}
+.badge{position:absolute;top:0;left:56%;min-width:16px;height:16px;border-radius:8px;background:var(--sun);color:var(--navy);font-weight:700;font-size:10px;line-height:16px;text-align:center;padding:0 4px}
+.card{background:var(--card);border:2px solid var(--ink);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:10px}
+.card.hi{border:2px solid var(--sun)}.card.sunny{background:var(--sun-soft);border-color:var(--sun)}
+.card.repc{background:var(--rep-soft);border-color:var(--ink)}
+.card.dash{border-style:dashed}
+button.card,a.card{text-align:left;cursor:pointer;width:100%;color:inherit;text-decoration:none}
+button.card:hover{border-color:var(--ink)}
+.row{display:flex;align-items:center;gap:8px}.col{display:flex;flex-direction:column;gap:4px}.wrapr{flex-wrap:wrap}
+.mute{color:var(--mute)}.sm{font-size:13px}.xs{font-size:12px}.b{font-weight:700}
+.eyebrow{font-size:13px;font-weight:700;color:var(--mute);letter-spacing:.02em}
+.hero{display:block;width:100%;height:auto;flex:none;border-bottom:4px solid var(--sun)}
+.chip{flex:none;max-width:100%;overflow:hidden;text-overflow:ellipsis;display:inline-flex;align-items:center;gap:4px;font-size:13px;font-weight:400;padding:2px 11px;border-radius:999px;border:1.5px solid var(--ink);white-space:nowrap;background:var(--card)}
+.mk{display:inline-block;font-size:12px;padding:1px 7px;border-radius:6px;border:1px solid light-dark(#9aa6b8,#52627c);background:light-dark(#eef1f5,#1f2e46);color:var(--ink);white-space:nowrap}
+.chip.solid{background:var(--ink);color:var(--bg)}.chip.sun{background:var(--sun);border-color:var(--sun);color:var(--navy);font-weight:700}
+.chip.rep{background:var(--rep);border-color:var(--rep);color:var(--rep-ink);font-weight:700}.chip.soft{border-color:var(--line);color:var(--mute)}
+.av{width:34px;height:34px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-weight:800;font-size:14px;flex:none;background:var(--soft);border:1px solid var(--line)}
+.av.lg{width:76px;height:76px;font-size:32px}.av.rep{background:var(--rep);color:var(--rep-ink);border-color:var(--sun)}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;min-height:52px;padding:0 18px;border-radius:10px;border:0;background:var(--sun);color:var(--sun-ink);font-weight:700;font-size:18px;cursor:pointer;width:100%;font-family:var(--serif)}
+.btn.ink{background:var(--ink);color:var(--bg)}.btn.ghost{background:var(--card);color:var(--ink);border:2px solid var(--ink);min-height:44px;font-size:16px;font-weight:400;width:auto}
+.btn:disabled{opacity:.45;cursor:default}
+.icbtn{width:38px;height:38px;border-radius:12px;border:1px solid var(--line);background:var(--card);display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
+label.f{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:600;color:var(--mute)}
+.f input,.f select,.f textarea{min-height:48px;border-radius:10px;border:2px solid var(--ink);font-family:var(--serif);background:var(--card);padding:0 12px;font-size:16px;color:var(--ink)}
+.f textarea{min-height:96px;padding:10px 12px;resize:vertical}
+.f input:focus,.f select:focus,.f textarea:focus{border-color:var(--ink);outline:none}
+.err{color:var(--warn);font-weight:600;font-size:14px}
+.hr{height:1px;background:var(--line)}
+.dots{display:inline-flex;gap:4px;align-items:center}.dot{width:9px;height:9px;border-radius:50%;border:2px solid var(--ink)}.dot.on{background:var(--ink)}
+.stagebar{display:flex;gap:6px;padding:10px 16px;background:var(--bg);border-bottom:1px solid var(--line)}
+.stagebar div{flex:1;display:flex;flex-direction:column;gap:4px;font-size:11px;color:var(--mute)}
+.stagebar i{height:6px;border-radius:3px;background:var(--line)}.stagebar .on i{background:var(--sun)}.stagebar .now i{background:var(--sun)}.stagebar .now{color:var(--ink);font-weight:800}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.opt{border:2px solid var(--ink);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:6px;background:var(--card)}
+.opt .k{width:28px;height:28px;border-radius:8px;background:var(--sun);color:var(--navy);font-weight:800;display:flex;align-items:center;justify-content:center}
+.filters{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}.filters button{flex:none}
+.fchip{font-family:var(--serif);min-height:34px;padding:0 12px;border-radius:999px;border:1.5px solid var(--ink);background:var(--card);font-size:13px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:4px}
+.fchip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.post{border:2px solid var(--ink);border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:8px;background:var(--card)}
+.post.pin{border:2.5px solid var(--sun)}.post.mine{border-color:var(--sun);background:var(--sun-soft)}
+.post .who{display:flex;gap:10px;align-items:flex-start}
+.reply{margin-left:12px;padding-left:12px;border-left:2px solid var(--line);display:flex;flex-direction:column;gap:4px}
+.link{font-family:var(--serif);background:none;border:0;padding:4px 0;font-weight:700;font-size:14px;cursor:pointer;color:var(--ink);text-decoration:underline;text-underline-offset:3px}
+.fab{position:sticky;bottom:84px;align-self:flex-end;margin:-60px 16px 8px 0;z-index:4;display:flex;align-items:center;gap:6px;min-height:52px;padding:0 20px;border-radius:26px;background:var(--sun);color:var(--navy);border:0;font-weight:700;font-size:17px;font-family:var(--serif);cursor:pointer;box-shadow:0 6px 18px rgba(24,43,73,.35)}
+.sheetbg{position:absolute;inset:0;background:rgba(0,0,0,.4);z-index:8}
+.sheet{position:absolute;left:0;right:0;bottom:0;z-index:9;background:var(--bg);border-radius:22px 22px 0 0;padding:10px 16px 18px;display:flex;flex-direction:column;gap:12px}
+.handle{width:40px;height:5px;border-radius:3px;background:var(--line);align-self:center}
+.kinds{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.kinds button,.vt{font-family:var(--serif);border:2px solid var(--ink);border-radius:14px;background:var(--card);min-height:64px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-weight:700;font-size:13px;cursor:pointer}
+.kinds button[aria-pressed=true],.vt[aria-pressed=true]{border:3px solid var(--sun);background:var(--sun-soft)}
+.vts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.star{width:44px;height:44px;border-radius:10px;border:2px solid var(--ink);background:var(--card);display:inline-flex;align-items:center;justify-content:center;cursor:pointer;flex:none}
+.star[aria-pressed=true]{background:var(--sun);border-color:var(--sun);color:var(--navy)}
+.bar{display:block;height:10px;border-radius:5px;background:var(--soft);overflow:hidden;flex:none;width:100%}.row .bar{flex:1;width:auto}.bar i{display:block;height:100%;background:var(--navy);border-radius:5px;transition:width .5s}
+.bar.lead i{background:var(--sun)}
+.todo{font-family:var(--serif);font-size:16px;color:var(--ink);display:flex;align-items:center;gap:10px;min-height:32px;background:none;border:0;padding:0;text-align:left;cursor:pointer;width:100%}
+.box{width:22px;height:22px;border-radius:7px;border:2px solid var(--ink);flex:none;display:inline-flex;align-items:center;justify-content:center}
+.todo.done .box{background:var(--sun);border-color:var(--sun);color:var(--navy)}.todo.done span:last-child{color:var(--mute);text-decoration:line-through}
+.map{position:relative;height:250px;border-radius:16px;overflow:hidden;background:light-dark(#eef1ec,#1b2620);border:1px solid var(--line)}
+.map .rd{position:absolute;background:var(--bg)}.map .bd{position:absolute;border-radius:9px;background:light-dark(#dfe4dc,#2a3830);font-size:10px;color:var(--mute);display:flex;align-items:flex-end;padding:4px 6px}
+.map .zone{position:absolute;border:2px dashed var(--ink);border-radius:16px}
+.map .pin{position:absolute;width:28px;height:28px;border-radius:50%;background:var(--sun);color:var(--navy);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:13px;box-shadow:0 2px 6px rgba(0,0,0,.25)}
+.map .pin.as{background:var(--navy);color:#fff}
+.map .tag{position:absolute;font-size:11px;font-weight:800;background:var(--bg);border:1px solid var(--ink);border-radius:6px;padding:1px 6px}
+.map .note{position:absolute;right:8px;bottom:6px;font-size:10px;color:var(--mute);background:var(--bg);border-radius:4px;padding:1px 4px}
+.lr{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}.lr:last-child{border-bottom:0}
+.num{width:26px;height:26px;border-radius:50%;background:var(--sun);color:var(--navy);font-size:12px;font-weight:800;display:inline-flex;align-items:center;justify-content:center;flex:none}
+.num.as{background:var(--navy);color:#fff}
+.big{font-family:var(--serif);font-size:30px;font-weight:800;line-height:1}
+.spinner{width:42px;height:42px;border-radius:50%;border:4px solid var(--soft);border-top-color:var(--sun);animation:spin 1s linear infinite;flex:none}
+@keyframes spin{to{transform:rotate(360deg)}}
+.pop{animation:pop .5s ease-out}@keyframes pop{from{transform:scale(.97)}to{transform:none}}
+.toast{position:absolute;bottom:96px;left:50%;transform:translateX(-50%);z-index:12;background:var(--ink);color:var(--bg);padding:10px 14px;border-radius:12px;font-size:14px;font-weight:600;width:max-content;max-width:90%;text-align:center}
+.teamband{background:var(--sun);color:var(--navy);text-align:center;font-size:12px;font-weight:700;padding:5px}
+@media (prefers-reduced-motion: reduce){.spinner,.pop{animation:none}.bar i{transition:none}}
+@media (max-width:860px){
+  .wrap{padding:0;display:block}
+  .phone{width:100%;height:100vh;border-radius:0;box-shadow:none}
+  .panel{display:none;position:fixed;inset:auto 0 0 0;width:auto;top:auto;z-index:20;background:var(--stage);padding:16px 16px 72px;border-radius:20px 20px 0 0;max-height:80vh;overflow:auto}
+  .panel.open{display:flex}
+  .demo-fab{display:flex;position:fixed;left:12px;bottom:84px;z-index:21;min-height:40px;padding:0 14px;border-radius:20px;border:0;background:var(--stage);color:#fff;font-weight:700;align-items:center;box-shadow:0 4px 12px rgba(0,0,0,.3)}
+}
+
+/* Paths, brief, explainer, official posts */
+.path{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:7px;background:var(--sun);color:var(--navy);font-weight:700;font-size:14px;flex:none}
+.path.a{background:var(--navy);color:#fff;box-shadow:inset 0 0 0 2px var(--sun)}
+.hdr .briefbtn{display:inline-flex;align-items:center;gap:6px;min-height:38px;padding:0 12px;border-radius:10px;border:1.5px solid var(--sun);background:transparent;color:#fff;font-family:var(--serif);font-size:14px;cursor:pointer}
+.hdr .briefbtn .path{width:20px;height:20px;font-size:12px}
+details.exp{border:2px solid var(--ink);border-radius:12px;background:var(--card)}
+details.exp>summary{list-style:none;cursor:pointer;padding:12px 14px;display:flex;align-items:center;gap:8px;font-weight:700}
+details.exp>summary::-webkit-details-marker{display:none}
+details.exp>summary::after{content:"+";margin-left:auto;font-size:20px;line-height:1;color:var(--sun)}
+details.exp[open]>summary::after{content:"\2212"}
+details.exp .in{padding:0 14px 14px;display:flex;flex-direction:column;gap:8px}
+details.exp.new{border-color:var(--sun);background:var(--sun-soft)}
+.post.off{border:2.5px solid var(--sun)}
+.sheet.tall{max-height:88%;overflow:auto}
+.pct{font-weight:700;font-variant-numeric:tabular-nums}
+.stack{display:flex;height:14px;border-radius:7px;overflow:hidden;background:var(--soft)}
+.stack i{display:block;height:100%}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="phone" id="phone" aria-label="Civic Lens app"><div id="app"></div><div id="ov"></div></div>
+  <aside class="panel" id="panel" aria-label="Prototype controls"></aside>
+</div>
+<button class="demo-fab" id="demofab" aria-expanded="false" aria-controls="panel">Demo controls</button>
+<script>
+{
+/* ================= content (fictional, for a class test) ================= */
+const COLLEGES=['Revelle','Muir','Marshall','Warren','Roosevelt','Sixth','Seventh','Eighth'];
+const YEARS=['1st year','2nd year','3rd year','4th year+','Transfer'];
+// College groups, each with one rep. The room decides how many (1 to 5); this demo shows 4.
+/* Students are split at random into equal groups, one rep each (equal sample sizes). */
+const GROUP_SIZE=4;
+const GROUPS=[{id:'g1',n:1,rep:'Jordan',size:GROUP_SIZE},{id:'g2',n:2,rep:'Priya',size:GROUP_SIZE},
+  {id:'g3',n:3,rep:'Theo',size:GROUP_SIZE},{id:'g4',n:4,rep:'Mia',size:GROUP_SIZE}];
+const PATHS={
+  rep:{letter:'A',label:'Student rep',short:'Rep',tag:'Post officially',
+    blurb:'You were picked at random to represent a random group of students. Watch how your students lean, then cast the vote that counts.',
+    personas:[
+      {id:'senator',title:'AS senator',sit:'You were elected to the AS Senate last spring and sit on its budget committee.',cares:'Making a decision your students can live with.',
+       tasks:['Post an official update on each decision','Answer a question from one of your students','Watch your students’ vote, then cast yours','Post a report-back after the result'],starter:'Here’s what the Senate will weigh on Dec 14…'},
+      {id:'council',title:'College council rep',sit:'You sit on your college council and carry its views to the AS Senate.',cares:'Your college’s students being heard.',
+       tasks:['Post an official update on each decision','Answer a question from one of your students','Watch your students’ vote, then cast yours','Post a report-back after the result'],starter:'Our council asked me to bring back what you think about…'}]},
+  know:{letter:'B',label:'Knowledgeable student',short:'Knowledgeable',tag:'Join the discussion',
+    blurb:'You know something about this, from a job, a club or experience. Share it, answer questions, and set the record straight.',
+    personas:[
+      {id:'asfinance',title:'AS finance member',sit:'You have seen the festival budget line by line.',cares:'People deciding with the real numbers.',
+       tasks:['Share something you know, with a source if you have one','Answer a question','Check the summary and report any mistake','Vote, and star the post that helped you decide'],starter:'Here’s what $150,000 actually buys…'},
+      {id:'nightshift',title:'Price Center night shift',sit:'You worked event nights and know how full the shuttles get.',cares:'Getting students home safely.',
+       tasks:['Share something you know, with a source if you have one','Answer a question','Check the summary and report any mistake','Vote, and star the post that helped you decide'],starter:'Last year the shuttle lines were…'},
+      {id:'senior',title:'Fourth-year who’s been to three Sun Gods',sit:'You’ve seen the festival with a big headliner and with a small one.',cares:'Newer students knowing what to expect.',
+       tasks:['Share something you know, with a source if you have one','Answer a question','Check the summary and report any mistake','Vote, and star the post that helped you decide'],starter:'From three years of Sun God, the thing that matters most is…'}]},
+  new:{letter:'C',label:'New student',short:'New student',tag:'Join the discussion',
+    blurb:'New to campus politics and not sure how this works? Ask questions, find answers, and decide for yourself.',
+    personas:[
+      {id:'firstyear',title:'First-year in the dorms',sit:'Your first quarter on campus. You’ve never voted on anything here.',cares:'Understanding what you’d actually get.',
+       tasks:['Ask a question about something that confuses you','Find a post that answers it, and reply','Check the summary and report any mistake','Vote, and star the post that helped you decide'],starter:'This is my first Sun God, so…'},
+      {id:'transfer',title:'New transfer student',sit:'You transferred this fall and commute 40 minutes by bus.',cares:'Getting home after the show without paying more.',
+       tasks:['Ask a question about something that confuses you','Find a post that answers it, and reply','Check the summary and report any mistake','Vote, and star the post that helped you decide'],starter:'As a commuter, I’m wondering…'},
+      {id:'intl',title:'International first-year',sit:'You arrived in September and are still learning how student government works.',cares:'Knowing who decides what.',
+       tasks:['Ask a question about something that confuses you','Find a post that answers it, and reply','Check the summary and report any mistake','Vote, and star the post that helped you decide'],starter:'Who actually decides this, and when?'}]}};
+const DECISIONS=[
+  {id:'d1',q:'Headliner or more shuttles?',kind:'advice',body:'College council chairs',date:'Dec 8',sum:'$150,000 extra this year. Pick one.',
+   opts:[{k:'A',t:'Bigger headliner',d:'Same end time, 11 p.m.',ic:'mic'},{k:'B',t:'More shuttles',d:'6 more buses, ends midnight',ic:'shuttle'}],
+   explain:['There’s $150,000 left in the Sun God budget, and it can only go to one of two things.','A bigger headliner means a better-known artist. The festival still ends at 11 p.m.','More shuttles means 6 extra buses and the festival runs until midnight, so people who commute can stay longer.','This vote is advice. The council chairs pass it to the AS Senate.'],
+   summary:['Split: commuters want shuttles; many first-years want the headliner.','Some students worry a midnight end means longer nights in the dorms.','The money would add 10 more shuttle buses.'],errorIdx:2,errorFix:'The money would add 6 more shuttle buses.'},
+  {id:'d2',q:'Raise the fee $3 a quarter?',kind:'final',body:'AS Senate',date:'Dec 14',sum:'Raises the student activity fee to pay for a bigger Sun God, for two years.',
+   opts:[{k:'A',t:'Yes, raise it',d:'$3 a quarter for two years',ic:'check'},{k:'B',t:'No, keep it',d:'Festival stays at this year’s budget',ic:'x'}],
+   explain:['Every undergraduate pays a student activity fee each quarter. It funds events like Sun God.','Yes adds $3 a quarter for two years, then it ends on its own.','No keeps the fee and the festival budget where they are.','This is the final vote. The AS Senate decides.'],
+   summary:['Supporters say $3 is small for a better festival.','Commuters ask what they get if they can’t stay late.','The fee would rise $5 a quarter.'],errorIdx:2,errorFix:'The fee would rise $3 a quarter.'}];
+const P=(name,college,year,label,path)=>({name,college,year,label,path});
+const PEOPLE={Jordan:P('Jordan','Warren','3rd year','Group 1 rep','rep'),Priya:P('Priya','Revelle','2nd year','Group 2 rep','rep'),
+  Devon:P('Devon','Revelle','4th year+','AS finance member','know'),Kai:P('Kai','Eighth','2nd year','Price Center night shift','know'),
+  Ivy:P('Ivy','Muir','2nd year','AS finance member','know'),Lena:P('Lena','Sixth','Transfer','New transfer student','new'),
+  Riley:P('Riley','Roosevelt','1st year','First-year in the dorms','new'),Omar:P('Omar','Revelle','1st year','International first-year','new'),
+  Noor:P('Noor','Seventh','Transfer','New transfer student','new'),Sam:P('Sam','Warren','1st year','First-year in the dorms','new')};
+let pid=0;const post=(d,who,kind,text,o={})=>({id:'x'+(++pid),d,who,kind,text,src:o.src||'',replies:o.replies||[],stars:o.stars||0,t:o.t||'20 min ago'});
+const rep=(who,text,t='12 min ago')=>({who,text,t});
+const SEED_POSTS=()=>[
+  post('d1','Jordan','off','Council chairs will read every post here before Dec 8. Ask me anything about the two options.',{t:'40 min ago',stars:1}),
+  post('d1','Devon','ex','$150,000 buys either a bigger headliner, or 6 more shuttle buses plus one extra hour (ends at midnight).',{src:'example.org/sungod-budget',stars:6,t:'34 min ago'}),
+  post('d1','Lena','op','Shuttles first, or I leave before the headliner even starts.',{replies:[rep('Sam','Fair, but my dorm has quiet hours after 11.')],stars:4}),
+  post('d1','Riley','q','Would the bigger headliner be announced before tickets go on sale?',{replies:[rep('Kai','Last year the lineup came out three weeks before.')],stars:1}),
+  post('d1','Sam','op','Keep the 11 p.m. end. A midnight finish is a lot for a weeknight.',{stars:2,t:'8 min ago'}),
+  post('d2','Priya','off','The Senate votes Dec 14. If it passes, the fee ends automatically after two years.',{t:'38 min ago',stars:1}),
+  post('d2','Ivy','ex','$3 a quarter for two years raises about $290,000 a year.',{src:'example.org/as-fee-proposal',stars:5,t:'30 min ago'}),
+  post('d2','Noor','op','I commute and pay for the bus. Another fee for a festival I might leave early is a no.',{replies:[rep('Omar','But the shuttles would help you get home too.')],stars:3}),
+  post('d2','Omar','q','Who decides this, the Senate or the whole student body?',{replies:[rep('Priya','The AS Senate votes. That’s why we’re asking you first.')],stars:1,t:'15 min ago'})];
+// How each group's students vote (simulated), and how the other reps vote.
+const SEED_VOTES={d1:{g1:{A:1,B:2,N:0},g2:{A:2,B:1,N:0},g3:{A:1,B:2,N:0},g4:{A:2,B:1,N:0}},d2:{g1:{A:1,B:2,N:0},g2:{A:1,B:1,N:1},g3:{A:1,B:1,N:1},g4:{A:1,B:2,N:0}}};
+const REP_VOTES={d1:{g1:'B',g2:'B',g3:'B',g4:'A'},d2:{g1:'B',g2:'A',g3:'B',g4:'B'}};
+const STAGES=['draft','open','closed','vote','result'];
+const STAGE_NAME={draft:'Not open yet',open:'Open',closed:'Closed',vote:'Vote',result:'Result'};
+const STATUS={draft:'Opens soon',open:'Open for posts',closed:'Check the summary',vote:'Voting now',result:'Result is in'};
+const NEXT={draft:'Open the discussion',open:'Close the discussion',closed:'Start the vote',vote:'Show the result',result:null};
+const KIND={off:['Official update','flag'],q:['Question','q'],op:['Opinion','op'],ex:['Explanation','ex']};
+
+/* ================= icons and helpers ================= */
+const PATHS_SVG={back:'<path d="M15 5l-7 7 7 7"/>',chev:'<path d="M9 6l6 6-6 6"/>',check:'<path d="M5 12l5 5 9-10"/>',x:'<path d="M6 6l12 12M18 6L6 18"/>',plus:'<path d="M12 5v14M5 12h14"/>',
+ star:'<path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.5 6.7 19.4l1.2-6L3.4 9.3l6-.7z"/>',mic:'<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>',
+ shuttle:'<rect x="3" y="6" width="18" height="10" rx="2"/><circle cx="7" cy="18" r="1.5"/><circle cx="17" cy="18" r="1.5"/>',
+ list:'<path d="M8 6h12M8 12h12M8 18h12"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/>',
+ bell:'<path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 21h4"/>',pin:'<path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/>',
+ user:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',flag:'<path d="M5 21V4h11l-2 4 2 4H5"/>',
+ q:'<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.5V14"/><path d="M12 17h.01"/>',
+ op:'<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/>',ex:'<path d="M4 5a2 2 0 0 1 2-2h12v16H6a2 2 0 0 0-2 2z"/><path d="M8 7h6M8 11h6"/>',
+ vote:'<rect x="3" y="3" width="18" height="18" rx="4"/><path d="M8 12l3 3 5-6"/>',book:'<path d="M4 4h7a3 3 0 0 1 3 3v13a2 2 0 0 0-2-2H4z"/><path d="M20 4h-5a3 3 0 0 0-3 3v13a2 2 0 0 1 2-2h6z"/>'};
+const ic=(n,s=20)=>`<svg aria-hidden="true" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex:none">${PATHS_SVG[n]||''}</svg>`;
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const pct=(n,t)=>t?Math.round(100*n/t):0;
+
+/* ================= state ================= */
+function fresh(){return{screen:'join',tab:'home',view:'',me:{name:'',college:'',year:'',major:''},role:null,group:'',joined:9,started:false,
+  stages:{d1:'draft',d2:'draft'},posts:SEED_POSTS(),votes:JSON.parse(JSON.stringify(SEED_VOTES)),myVote:{},myStar:{},myRepVote:{},
+  reports:[],summaries:{d1:{text:[...DECISIONS[0].summary],checked:false},d2:{text:[...DECISIONS[1].summary],checked:false}},
+  outcomeNote:{d1:'Festival ends at midnight on shuttle routes.',d2:''},activity:[],unread:0,
+  did:{seen:{},explainer:false,post:false,ex:false,op:false,q:false,off:{},reply:false,report:false,reportBack:false},
+  dec:'d1',filter:'all',sheet:null,brief:false,draft:{kind:'q',text:'',src:'',err:''},replyTo:null,openReport:null,teamTab:'session',err:'',toast:'',panel:false}}
+let S=fresh();
+const app=document.getElementById('app'),ov=document.getElementById('ov'),panel=document.getElementById('panel');
+const myGroup=()=>GROUPS.find(g=>g.id===S.group)||GROUPS[0];
+const path=()=>S.role?PATHS[S.role.path]:null;
+const isRep=()=>S.role?.path==='rep';
+const persona=()=>S.role?PATHS[S.role.path].personas.find(x=>x.id===S.role.persona):null;
+const groupName=g=>`Group ${g.n}`;
+const myTitle=()=>isRep()?`${groupName(myGroup())} rep`:persona()?.title||'';
+const myLabel=()=>`${myTitle()} · ${S.me.year}`;
+const repName=()=>isRep()?S.me.name:myGroup().rep;
+function assign(p){const k=p&&PATHS[p]?p:pick(['know','new']);S.role={path:k,persona:pick(PATHS[k].personas).id};S.group=pick(GROUPS).id;}
+function say(msg){S.toast=msg;render();clearTimeout(say.t);say.t=setTimeout(()=>{S.toast='';render()},2600)}
+function notify(title,sub,dec){S.activity.unshift({title,sub,dec,t:'just now'});S.unread++}
+
+/* ================= shared pieces ================= */
+const chip=(t,c='')=>`<span class="chip ${c}">${esc(t)}</span>`;
+const av=(n,c='')=>`<span class="av ${c}" aria-hidden="true">${esc((n||'?')[0].toUpperCase())}</span>`;
+const hdr=(left,right='')=>`<header class="hdr">${left}<span class="sp"></span>${right}</header>`;
+const brand=`<span class="brand">Civic Lens · UCSD</span>`;
+const hero=(h=150)=>`<svg class="hero" viewBox="0 0 390 ${h}" role="img" aria-label="Geisel Library at sunset"><defs><linearGradient id="sky${h}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#16355d"/><stop offset="1" stop-color="#0b5a8f"/></linearGradient></defs><rect width="390" height="${h}" fill="url(#sky${h})"/><circle cx="312" cy="${Math.round(h*.28)}" r="${Math.round(h*.2)}" fill="#c69214"/><g fill="#0e1c33"><rect x="182" y="${h-150}" width="26" height="22"/><rect x="170" y="${h-128}" width="50" height="30"/><rect x="157" y="${h-98}" width="76" height="38"/><rect x="141" y="${h-60}" width="108" height="60"/><rect x="112" y="${h-5}" width="166" height="5"/></g><g fill="#c69214"><rect x="178" y="${h-118}" width="34" height="3"/><rect x="166" y="${h-84}" width="58" height="3"/><rect x="150" y="${h-40}" width="90" height="3"/></g></svg>`;
+const back=(to,label='Back')=>`<button class="icbtn" data-a="go" data-v="${to}" aria-label="${label}">${ic('back',18)}</button>`;
+const pathBadge=(k=S.role?.path)=>`<span class="path${k==='rep'?' a':''}" aria-hidden="true">${PATHS[k].letter}</span>`;
+const briefBtn=()=>S.role?`<button class="briefbtn" data-a="brief" aria-haspopup="dialog">${pathBadge()}Your brief</button>`:'';
+const dots=st=>{const n=STAGES.indexOf(st);return `<span class="dots" aria-label="Stage: ${STAGE_NAME[st]}">${[1,2,3,4].map(i=>`<span class="dot${i<=n?' on':''}"></span>`).join('')}</span> <b class="xs">${STAGE_NAME[st]}</b>`};
+const kindChip=d=>d.kind==='final'?chip('Final vote','solid'):chip('Advice only');
+function tabs(){const t=[['home','Home','list'],['activity','Activity','bell'],['college','My college','pin'],['profile','Profile','user']];
+  return `<nav class="tabs" aria-label="Main">${t.map(([k,l,i])=>`<button data-a="tab" data-v="${k}"${S.tab===k?' aria-current="page"':''}>${ic(i,22)}${l}${k==='activity'&&S.unread?`<span class="badge">${S.unread}</span>`:''}</button>`).join('')}</nav>`}
+function repCard(){const g=myGroup();
+  if(isRep())return `<div class="card repc"><div class="row">${av(S.me.name,'rep')}<div class="col" style="flex:1"><b>You represent ${g.size} students</b><span class="sm mute">${groupName(g)}, assigned at random. Every rep has ${g.size}. You see how they lean as percentages, never names.</span></div><span class="big">${g.size}</span></div></div>`;
+  return `<div class="card repc"><div class="row">${av(g.rep,'rep')}<div class="col" style="gap:1px"><span><span class="mute sm">Your rep:</span> <b>${g.rep}</b></span><b class="xs">${groupName(g)} rep</b><span class="xs mute">Votes on your behalf. Sees how your group of ${g.size} leans, but not who voted what.</span></div></div></div>`}
+function map(){const c=S.me.college||'Warren';return `<div class="map" role="img" aria-label="Schematic map of ${esc(c)} College offices and the Associated Students offices">
+  <div class="rd" style="left:0;top:190px;width:100%;height:14px"></div><div class="rd" style="left:128px;top:0;width:14px;height:100%"></div>
+  <div class="bd" style="left:12px;top:16px;width:104px;height:72px">Other college</div><div class="bd" style="left:12px;top:100px;width:104px;height:78px">Library</div>
+  <div class="zone" style="left:150px;top:12px;width:calc(100% - 162px);height:166px"></div>
+  <div class="bd" style="left:162px;top:26px;width:82px;height:60px">Provost</div><div class="bd" style="left:254px;top:26px;width:calc(100% - 268px);height:60px">Res. Life</div>
+  <div class="bd" style="left:162px;top:98px;width:calc(100% - 176px);height:66px">Commons</div><div class="bd" style="left:12px;top:212px;width:110px;height:30px">Price Center</div>
+  <span class="pin" style="left:188px;top:38px">1</span><span class="pin" style="left:278px;top:38px">2</span><span class="pin" style="left:228px;top:112px">3</span><span class="pin as" style="left:48px;top:214px">4</span>
+  <span class="tag" style="left:156px;top:168px">${esc(c)} College</span><span class="note">Schematic, not to scale</span></div>`}
+const kindTag=k=>`<span class="chip ${k==='off'?'sun':'soft'}">${ic(KIND[k][1],14)}${KIND[k][0]}</span>`;
+function author(who){if(who==='me')return{name:S.me.name,label:myTitle(),college:S.me.college,year:S.me.year,major:S.me.major,rep:isRep()};const p=PEOPLE[who];return{name:who,label:p.label,college:p.college,year:p.year,major:'',rep:p.path==='rep'}}
+
+/* ================= tasks (from the persona brief) ================= */
+function taskDone(t){const v=Object.keys(isRep()?S.myRepVote:S.myVote).length>0;
+  if(/official update/i.test(t))return DECISIONS.every(d=>S.did.off[d.id]);
+  if(/report-back/i.test(t))return S.did.reportBack;
+  if(/explainer/i.test(t))return S.did.explainer;
+  if(/^Share something you know/i.test(t))return S.did.ex||S.did.op;
+  if(/Ask a question/i.test(t))return S.did.q;
+  if(/Answer|Reply|Correct/i.test(t))return S.did.reply;
+  if(/report any mistake/i.test(t))return S.did.report;
+  if(/cast yours/i.test(t))return Object.keys(S.myRepVote).length>0;
+  if(/Vote/i.test(t))return v&&Object.keys(S.myStar).length>0;
+  return false}
+const tasks=()=>(persona()?.tasks||[]).map(t=>[t,taskDone(t)]);
+function briefBody(full,noHead){const pa=path(),pe=persona(),td=tasks(),done=td.filter(x=>x[1]).length;
+ return `${noHead?'':`<div class="row">${pathBadge()}<div class="col" style="gap:0"><span class="xs mute">Path ${pa.letter} · ${pa.label}</span><b style="font-size:20px">${esc(pe.title)}</b></div></div>`}
+  <p class="sm">${esc(pe.sit)}</p>
+  <div class="col" style="gap:2px"><span class="eyebrow">You care about</span><b>${esc(pe.cares)}</b></div>
+  <div class="col" style="gap:6px"><div class="row"><span class="eyebrow" style="flex:1">Your tasks</span><span class="xs mute">${done} of ${td.length} done</span></div>
+   ${td.map(([t,d])=>`<div class="todo${d?' done':''}" role="listitem"><span class="box">${d?ic('check',14):''}</span><span>${esc(t)}</span></div>`).join('')}</div>
+  ${full?`<div class="card dash" style="padding:10px 12px"><span class="eyebrow">Stuck? Try starting with</span><i class="sm">“${esc(pe.starter)}”</i></div>${repCard()}`:''}`}
+
+/* ================= screens: join, wait, reveal ================= */
+function vJoin(){const m=S.me;const o=(l,v)=>['<option value="">Choose</option>',...l.map(x=>`<option${x===v?' selected':''}>${x}</option>`)].join('');
+ return hero(170)+`<main class="body">
+  <div class="col" style="gap:6px;padding:6px 0"><h1 style="font-size:30px">Talk it over before the vote</h1><p class="mute">See what UCSD student government is about to decide, talk it over with other students, and tell your rep what you think.</p></div>
+  <form class="card" data-f="join" novalidate><span class="eyebrow">About you (shown on your posts)</span>
+   <label class="f">Name or nickname<input id="f-name" maxlength="30" value="${esc(m.name)}" autocomplete="nickname"></label>
+   <div class="row"><label class="f" style="flex:1">College<select id="f-college">${o(COLLEGES,m.college)}</select></label><label class="f" style="flex:1">Year<select id="f-year">${o(YEARS,m.year)}</select></label></div>
+   <label class="f">Major (optional)<input id="f-major" maxlength="40" value="${esc(m.major)}"></label>
+   ${S.err?`<p class="err" role="alert">${esc(S.err)}</p>`:''}
+   <button class="btn" type="submit">Join</button></form>
+  <div class="card dash"><span class="eyebrow">Three paths today</span>${Object.entries(PATHS).map(([k,p])=>`<div class="row" style="align-items:flex-start">${pathBadge(k)}<div class="col" style="gap:0"><b class="sm">${p.label}</b><span class="xs mute">${k==='rep'?'Picked at random in the waiting room.':p.blurb}</span></div></div>`).join('')}</div></main>`}
+function vWait(){const n=S.joined;const counts=COLLEGES.map((c,i)=>[c,Math.max(0,Math.round(n/8+[1,0,-1,1,0,-1,1,-1][i]))+(c===S.me.college?1:0)]);const max=Math.max(...counts.map(x=>x[1]),1);
+ return hdr(brand,`<span class="row">${av(S.me.name)}<span class="xs"><b>${esc(S.me.name)}</b> · ${esc(S.me.college)}</span></span>`)+`<main class="body">
+  <div class="col"><h1>You’re in</h1><p class="mute">Waiting for the facilitator to start.</p></div>
+  <div class="card"><div class="row" style="gap:14px"><span class="spinner" aria-hidden="true"></span><div class="col" style="gap:2px"><span class="big" aria-live="polite">${n} joined</span><span class="sm mute">${n<18?'People are still joining':'Everyone’s here. Starting soon.'}</span></div></div></div>
+  <div class="card"><span class="eyebrow">Joined by college</span>${counts.map(([c,k])=>`<div class="row"><span class="sm" style="width:78px;font-weight:600">${c}</span><span class="bar${c===S.me.college?' lead':''}"><i style="width:${Math.round(100*k/max)}%"></i></span><b class="sm" style="width:16px;text-align:right">${k}</b></div>`).join('')}</div>
+  <div class="card dash"><span class="eyebrow">When it starts</span>
+   <div class="row" style="align-items:flex-start">${pathBadge('rep')}<p class="sm">1 to 5 people are picked at random to be <b>student reps</b>, each given an equal, random group of students.</p></div>
+   <div class="row" style="align-items:flex-start">${pathBadge('know')}${pathBadge('new')}<p class="sm">Everyone else becomes a <b>Knowledgeable student</b> or a <b>New student</b>, handed out evenly, each with a persona.</p></div></div>
+  <button class="btn ink" data-a="start">${ic('chev',18)} Simulate the facilitator pressing Start</button></main>`}
+function vReveal(){const pa=path(),pe=persona(),g=myGroup();
+ return `<div class="intro">${hero(120)}<main class="body">
+  <div class="row"><span class="chip sun">Getting started</span><span class="xs mute">You’ll only see this once</span></div>
+  <div class="col pop" style="gap:6px"><div class="row">${pathBadge()}<span class="mute">${isRep()?'You were picked at random to be a':'Your path today'}</span></div>
+   <h1 style="font-size:30px">${pa.label}</h1><p class="mute">${pa.blurb}</p></div>
+  ${isRep()?`<div class="card repc"><div class="row"><h2 style="flex:1">You represent ${g.size} students</h2><span class="big">${g.size}</span></div><p class="sm">${groupName(g)}, assigned at random. Every rep has the same number. When voting opens you’ll see how the whole room leans and how your ${g.size} students lean, as percentages. Never who voted what.</p></div>`:''}
+  <div class="card hi">${briefBody(false)}</div>
+  ${isRep()?'':repCard()}
+  <div class="card dash"><div class="row" style="align-items:flex-start">${ic('list',20)}<p class="sm">This is your brief. Open it any time from <b>Your brief</b> at the top of every screen.</p></div></div>
+  <button class="btn" data-a="enter">Got it, show me the decisions ${ic('chev',18)}</button></main></div>`}
+function collegeBody(){const c=S.me.college;const off=[[1,'Provost and Dean’s office','Advising, college rules, petitions'],[2,'Residence Life','Housing, RAs, guest policy'],[3,`${c} College Council`,'Your college’s student government; meets weekly'],[4,'Associated Students offices','Campus-wide student government, in Price Center']];
+ return `<div class="col"><h1>${esc(c)} College</h1><p class="mute">Your offices and who represents you today.</p></div>${map()}${repCard()}
+  <div class="card" style="gap:0"><h2 style="margin-bottom:4px">Offices</h2>${off.map(([n,t,w])=>`<div class="lr"><span class="num${n===4?' as':''}">${n}</span><div class="col" style="gap:0"><b>${t}</b><span class="xs mute">${w}</span></div></div>`).join('')}</div>`}
+function vIntro(){return hdr('<h2>Your college</h2>',briefBtn())+`<main class="body">${collegeBody()}<button class="btn" data-a="enter">Continue to the decisions ${ic('chev',18)}</button></main>`}
+
+/* ================= home, activity, college, profile ================= */
+function vHome(){const pa=path(),td=tasks(),done=td.filter(x=>x[1]).length;
+ return hdr(brand,briefBtn())+hero(100)+`<main class="body">
+  <button class="card sunny" data-a="brief" style="flex-direction:row;align-items:center;gap:10px">${pathBadge()}<span class="col" style="flex:1;gap:0"><b>${esc(myTitle())}</b><span class="xs mute">${done} of ${td.length} tasks done · open your brief</span></span>${ic('chev',18)}</button>
+  ${repCard()}
+  <div class="col" style="gap:2px"><span class="eyebrow">How this decision is made</span><span class="sm"><b>Dec 8:</b> council chairs advise → <b>Dec 14:</b> AS Senate decides</span></div>
+  ${DECISIONS.map(d=>{const st=S.stages[d.id];return `<button class="card" data-a="open" data-v="${d.id}"><div class="row wrapr">${kindChip(d)}<span class="chip sun">${pa.tag}</span><span class="sp"></span>${dots(st)}</div>
+   <h2>${d.q}</h2><div class="row"><b class="sm">${STATUS[st]}</b><span class="xs mute">· ${d.body}, ${d.date} · ${S.posts.filter(p=>p.d===d.id).length} posts</span><span class="sp"></span>${ic('chev',18)}</div></button>`}).join('')}
+  </main>${tabs()}`}
+function vActivity(){return hdr('<h2>Activity</h2>',briefBtn())+`<main class="body">${S.activity.length?`<div class="card" style="gap:0">${S.activity.map(a=>`<button class="lr" data-a="open" data-v="${a.dec}" style="background:none;border:0;border-bottom:1px solid var(--line);width:100%;text-align:left;cursor:pointer;color:inherit;font-family:var(--serif)"><span class="num">${ic('bell',14)}</span><div class="col" style="flex:1;gap:1px"><b>${esc(a.title)}</b><span class="xs mute">${esc(a.sub)}</span></div><span class="xs mute">${a.t}</span></button>`).join('')}</div>`
+ :`<div class="card dash"><h2>Nothing yet</h2><p class="sm mute">Replies to your posts and “voting is open” alerts show up here.</p></div>`}</main>${tabs()}`}
+function vCollege(){return hdr(brand,briefBtn())+`<main class="body">${collegeBody()}</main>${tabs()}`}
+function vProfile(){const g=myGroup();const kv=(k,v)=>`<div class="lr"><span class="mute" style="flex:1">${k}</span><b>${esc(v)}</b></div>`;
+ return hdr('<h2>Profile</h2>',briefBtn())+`<main class="body">
+  <div class="col" style="align-items:center;text-align:center;padding:4px 0">${av(S.me.name,'lg')}<h1>${esc(S.me.name)}</h1><p class="mute">${esc([S.me.college,S.me.year,S.me.major].filter(Boolean).join(' · '))}</p></div>
+  <div class="card"><span class="eyebrow">How others see your posts</span><div class="row">${av(S.me.name)}<div class="col" style="gap:3px"><b>${esc(S.me.name)}</b>${chip(myTitle(),isRep()?'rep':'')}<span class="row wrapr" style="gap:4px"><span class="mk">${esc(S.me.college)}</span><span class="mk">${esc(S.me.year)}</span>${S.me.major?`<span class="mk">${esc(S.me.major)}</span>`:''}</span></div></div></div>
+  <div class="card" style="gap:0"><h2 style="margin-bottom:4px">Your path today</h2>${kv('Path',`${path().letter} · ${path().label}`)+kv('Persona',persona().title)+(isRep()?kv('Represents',groupName(g)):kv('Your rep',`${g.rep} (${groupName(g)})`))}</div>
+ </main>${tabs()}`}
+
+/* ================= decision ================= */
+function stagebar(st){const n=STAGES.indexOf(st);return `<div class="stagebar" aria-label="This decision’s stage">${['Open','Closed','Vote','Result'].map((l,i)=>`<div class="${i+1<n?'on':i+1===n?'now':''}"><i></i>${i+1}. ${l}</div>`).join('')}</div>`}
+function postHtml(p,canReply){const a=author(p.who);
+ return `<article class="post${p.kind==='ex'?' pin':''}${p.kind==='off'?' off':''}${p.who==='me'?' mine':''}"><div class="row wrapr">${kindTag(p.kind)}${p.kind==='off'||p.kind==='ex'?chip('Pinned'):''}</div>
+  <p>${esc(p.text)}</p>${p.src?`<p class="xs mute">Source: <u>${esc(p.src)}</u> (fictional)</p>`:''}
+  <div class="who">${av(a.name,a.rep?'rep':'')}<div class="col" style="flex:1;gap:3px"><span><b>${esc(a.name)}</b> <span class="xs mute">· ${p.t}</span></span><span class="row wrapr" style="gap:4px">${chip(a.label,a.rep?'rep':'')}<span class="mk">${esc(a.college)}</span><span class="mk">${esc(a.year||'')}</span>${a.major?`<span class="mk">${esc(a.major)}</span>`:''}</span></div></div>
+  ${p.replies.length?`<div class="reply">${p.replies.map(r=>{const ra=author(r.who);return `<div class="col" style="gap:2px"><p class="sm">${esc(r.text)}</p><span class="xs mute"><b>${esc(ra.name)}</b> · ${esc(ra.label)} · ${r.t}</span></div>`}).join('')}</div>`:''}
+  ${canReply?(S.replyTo===p.id?`<form class="col" data-f="reply" data-v="${p.id}"><label class="f">Your reply<textarea id="f-reply" style="min-height:70px"></textarea></label><div class="row"><button class="btn" style="width:auto;min-height:42px" type="submit">Reply</button><button type="button" class="btn ghost" data-a="replyx">Cancel</button></div></form>`
+   :`<button class="link" data-a="reply" data-v="${p.id}">${isRep()&&p.kind==='q'?'Answer as rep':'Reply'}</button>`):''}</article>`}
+function discussion(d,canPost){const all=S.posts.filter(p=>p.d===d.id);const ps=all.filter(p=>S.filter==='all'||p.kind===S.filter);
+ const sorted=[...ps.filter(p=>p.kind==='off'),...ps.filter(p=>p.kind==='ex'),...ps.filter(p=>p.kind!=='ex'&&p.kind!=='off').reverse()];
+ const n=all.reduce((k,p)=>k+1+p.replies.length,0);
+ return `<div class="row"><h2>Discussion</h2><span class="mute b">${n}</span></div>
+  <div class="filters" role="group" aria-label="Filter posts">${[['all','All'],['off','Official'],['q','Questions'],['op','Opinions'],['ex','Explanations']].map(([k,l])=>`<button class="fchip" data-a="filter" data-v="${k}" aria-pressed="${S.filter===k}">${k!=='all'?ic(KIND[k][1],14):''}${l}</button>`).join('')}</div>
+  ${sorted.map(p=>postHtml(p,canPost)).join('')||'<p class="mute sm">No posts of this type yet.</p>'}`}
+function summaryCard(d){const s=S.summaries[d.id];const open=S.openReport===d.id;const sent=S.reports.some(r=>r.d===d.id&&r.who==='me');
+ return `<div class="card hi"><div class="row">${chip(s.checked?'AI summary · checked by the facilitator':'AI summary · not checked yet','sun')}</div><h3>What students said</h3>
+  ${s.text.map(t=>`<div class="row" style="align-items:baseline"><span style="width:6px;height:6px;border-radius:50%;background:var(--ink);flex:none"></span><span>${esc(t)}</span></div>`).join('')}
+  <div class="hr"></div>${sent?`<p class="sm b">${ic('check',14)} Thanks. Your report went to the facilitator, privately.</p>`:open?`<form class="col" data-f="report" data-v="${d.id}"><label class="f">What’s wrong?<textarea id="f-report" style="min-height:70px"></textarea></label><div class="row"><button class="btn" type="submit" style="width:auto;min-height:42px">Send to facilitator</button><button type="button" class="btn ghost" data-a="reportx">Cancel</button></div><p class="xs mute">Private. Not posted in the discussion.</p></form>`
+  :`<button class="link" data-a="report" data-v="${d.id}">${ic('flag',14)} Something wrong? Tell the facilitator</button>`}</div>`}
+const total=v=>v.A+v.B+v.N;
+function groupVotes(d,gid){const v={...S.votes[d][gid]};const mine=S.myVote[d];if(mine&&!isRep()&&myGroup().id===gid)v[mine]++;return v}
+function stackBar(v,d){const t=total(v);return `<div class="stack" role="img" aria-label="${d.opts.map(o=>`${o.t} ${pct(v[o.k],t)} percent`).join(', ')}, not sure ${pct(v.N,t)} percent"><i style="width:${pct(v.A,t)}%;background:var(--navy)"></i><i style="width:${pct(v.B,t)}%;background:var(--sun)"></i><i style="width:${pct(v.N,t)}%;background:#9aa6b8"></i></div>
+  <div class="row wrapr" style="gap:12px">${d.opts.map((o,i)=>`<span class="xs"><span style="display:inline-block;width:10px;height:10px;border-radius:2px;background:${i?'var(--sun)':'var(--navy)'};margin-right:4px"></span>${o.k} · ${o.t} <span class="pct">${pct(v[o.k],t)}%</span></span>`).join('')}<span class="xs"><span style="display:inline-block;width:10px;height:10px;border-radius:2px;background:#9aa6b8;margin-right:4px"></span>Not sure <span class="pct">${pct(v.N,t)}%</span></span></div>`}
+function voteStudent(d){const my=S.myVote[d.id],star=S.myStar[d.id];const ps=S.posts.filter(p=>p.d===d.id);const g=myGroup();
+ return `<div class="card hi"><h2>Your vote</h2><p class="sm mute">Goes to ${g.rep}, your ${groupName(g)} rep. They see your group’s percentages, not your name.</p>
+  <div class="vts">${d.opts.map(o=>`<button class="vt" data-a="vote" data-v="${o.k}" aria-pressed="${my===o.k}">${ic(o.ic,20)}${o.k} · ${o.t}</button>`).join('')}</div>
+  <button class="vt" style="min-height:46px" data-a="vote" data-v="N" aria-pressed="${my==='N'}">Not sure</button></div>
+ <div class="card"><h2>Which post helped you decide?</h2><p class="sm mute">Star one. Stars show which posts mattered most.</p>
+  ${ps.map(p=>{const a=author(p.who);return `<div class="lr"><div class="col" style="flex:1;gap:2px"><span class="xs"><b>${esc(a.name)}</b> · ${esc(a.label)}</span><span class="sm">${esc(p.text)}</span></div><button class="star" data-a="star" data-v="${p.id}" aria-pressed="${star===p.id}" aria-label="Star this post">${ic('star',18)}</button></div>`}).join('')}</div>
+ ${my&&star?`<p class="sm b">${ic('check',14)} Sent to ${g.rep}. You can change it until voting closes.</p>`:`<p class="xs mute">Your vote is private. Your star is counted on the post.</p>`}`}
+function voteRep(d){const g=myGroup();const v=S.votes[d.id][g.id];const t=total(v);const my=S.myRepVote[d.id];
+ const room=GROUPS.reduce((o,x)=>{const gv=x.id===g.id?v:S.votes[d.id][x.id];return{A:o.A+gv.A,B:o.B+gv.B,N:o.N+gv.N}},{A:0,B:0,N:0});const roomSize=GROUPS.reduce((n,x)=>n+x.size,0);
+ const lead=v.A>v.B?'A':v.B>v.A?'B':null;const starred=S.posts.filter(x=>x.d===d.id).sort((a,b)=>b.stars-a.stars).slice(0,2);
+ return `<div class="card"><div class="row"><h2 style="flex:1">The whole room</h2><span class="xs b">${pct(total(room),roomSize)}% of ${roomSize} have voted</span></div>${stackBar(room,d)}</div>
+ <div class="card repc"><div class="row"><h2 style="flex:1">Your ${g.size} students</h2><span class="xs b">${pct(t,g.size)}% have voted</span></div>
+  <p class="xs mute">${groupName(g)}. Percentages only: you never see who voted what.</p>${stackBar(v,d)}</div>
+ <div class="card"><h2>What helped them decide</h2>${starred.map(x=>`<div class="row" style="align-items:flex-start"><span class="chip sun">${ic('star',12)}${x.stars}</span><span class="sm">${esc(author(x.who).name)}: ${esc(x.text)}</span></div>`).join('')}</div>
+ <div class="card hi"><h2>Your vote, for your ${g.size} students</h2><div class="vts">${d.opts.map(o=>`<button class="vt" data-a="repvote" data-v="${o.k}" aria-pressed="${my===o.k}">${o.k} · ${o.t}</button>`).join('')}</div>
+  <p class="xs mute">${my?(lead&&my!==lead?'You’re voting against how most of your students lean. That’s allowed, and it will show in the result.':'Saved. Hidden until the result.'):'Hidden from everyone until the result.'}</p></div>`}
+function results(d){const rows=GROUPS.map(g=>{const v=groupVotes(d.id,g.id);const mineRep=isRep()&&myGroup().id===g.id;const rv=mineRep?(S.myRepVote[d.id]||REP_VOTES[d.id][g.id]):REP_VOTES[d.id][g.id];
+  const lean=v.A>v.B?'A':v.B>v.A?'B':'tie';return{g,v,rv,lean,name:mineRep?S.me.name:g.rep,mine:myGroup().id===g.id}});
+ const tally={A:0,B:0};rows.forEach(r=>tally[r.rv]++);const win=tally.A>tally.B?'A':tally.B>tally.A?'B':null;const wo=d.opts.find(o=>o.k===win);
+ const all=rows.reduce((t,r)=>({A:t.A+r.v.A,B:t.B+r.v.B,N:t.N+r.v.N}),{A:0,B:0,N:0});
+ const top=[...S.posts.filter(p=>p.d===d.id)].map(p=>({...p,stars:p.stars+(S.myStar[d.id]===p.id?1:0)})).sort((a,b)=>b.stars-a.stars).slice(0,3);
+ return `<div class="card hi"><div class="row" style="align-items:flex-start">${ic('check',26)}<h2 style="font-size:22px">${wo?`Reps chose: ${wo.t}, ${Math.max(tally.A,tally.B)} to ${Math.min(tally.A,tally.B)}`:'No decision: the reps tied'}</h2></div>
+   ${S.outcomeNote[d.id]?`<p class="sm"><b>What changed:</b> ${esc(S.outcomeNote[d.id])}</p>`:''}</div>
+ <div class="card"><h3>Where the room landed</h3>${stackBar(all,d)}</div>
+ <div class="card" style="gap:0"><h2>How each rep voted</h2><p class="xs mute" style="margin-bottom:4px">Next to how their students leaned</p>
+  ${rows.map(r=>{const t=total(r.v);return `<div class="lr"><div class="col" style="flex:1;gap:2px"><span class="row"><b class="sm">${groupName(r.g)}</b>${r.mine?chip(isRep()?'You':'Your rep','rep'):''}</span><span class="xs mute">${esc(r.name)} · ${r.g.size} students: ${pct(r.v.A,t)}% A, ${pct(r.v.B,t)}% B</span></div><div class="col" style="align-items:flex-end;gap:0"><b class="sm">Voted ${r.rv}</b><span class="xs b" style="color:${r.lean===r.rv||r.lean==='tie'?'var(--ink)':'var(--warn)'}">${r.lean==='tie'?'Students split':r.lean===r.rv?'Followed':'Went against'}</span></div></div>`}).join('')}</div>
+ ${isRep()?`<div class="card hi"><h2>Report back</h2><p class="sm mute">Tell your ${myGroup().size} students what happened and why you voted the way you did.</p>${S.did.reportBack?`<p class="sm b">${ic('check',14)} Posted as an official update.</p>`:`<button class="btn" data-a="reportback">Post report-back</button>`}</div>`:''}
+ <div class="col"><h2>Most referenced posts</h2><p class="sm mute">Starred by voters as what helped them decide</p></div>
+ ${top.map((p,i)=>`<div class="card"><div class="row" style="align-items:flex-start"><b class="mute">#${i+1}</b><div class="col" style="flex:1;gap:3px"><span class="row wrapr"><b class="sm">${esc(author(p.who).name)}</b>${chip(author(p.who).label,author(p.who).rep?'rep':'')}</span><span class="sm">${esc(p.text)}</span></div><span class="chip sun">${ic('star',12)}${p.stars}</span></div></div>`).join('')}`}
+function explainer(d){
+ return `<details class="exp" data-key="exp-${d.id}"><summary>${ic('book',18)} What does this mean? <span class="xs mute" style="font-weight:400">Plain-language explainer</span></summary>
+  <div class="in">${d.explain.map(t=>`<div class="row" style="align-items:baseline"><span style="width:6px;height:6px;border-radius:50%;background:var(--sun);flex:none"></span><span class="sm">${esc(t)}</span></div>`).join('')}</div></details>`}
+function vDecision(){const d=DECISIONS.find(x=>x.id===S.dec);const st=S.stages[d.id];const canPost=st==='open';
+ let part='';
+ if(st==='draft')part=`<div class="card dash"><h2>Not open yet</h2><p class="sm mute">The facilitator will open this decision soon. It updates here on its own.</p></div>`;
+ if(st==='open')part=discussion(d,true);
+ if(st==='closed')part=`<div class="card dash"><div class="row">${ic('flag',18)}<b class="sm">Discussion closed. Check the summary before the vote opens.</b></div></div>`+summaryCard(d)+discussion(d,false);
+ if(st==='vote')part=isRep()?voteRep(d):voteStudent(d);
+ if(st==='result')part=results(d);
+ return hdr(`${back('home','All decisions')}<span class="sm mute">Decision ${d.id.slice(1)} of 2</span>`,briefBtn())+stagebar(st)+`<main class="body">
+  <div class="col" style="gap:6px"><div class="row wrapr">${kindChip(d)}<span class="xs mute">${d.body} · ${d.date}</span></div><h1>${d.q}</h1><p class="mute">${d.sum}</p></div>
+  <div class="opts">${d.opts.map(o=>`<div class="opt"><div class="row"><span class="k">${o.k}</span>${ic(o.ic,22)}</div><b>${o.t}</b><span class="xs mute">${o.d}</span></div>`).join('')}</div>
+  ${explainer(d)}
+  ${part}</main>${canPost?`<button class="fab" data-a="compose">${ic('plus',20)}${isRep()?'Post':'Post'}</button>`:''}`}
+function composer(){const k=S.draft.kind;const kinds=isRep()?['off','q','op']:['q','op','ex'];
+ return `<div class="sheetbg" data-a="sheetx"></div><form class="sheet" data-f="post" novalidate aria-label="New post"><div class="handle"></div>
+ <div class="row"><h2 style="flex:1">${S.draft.reportBack?'Report back':'Add to the discussion'}</h2><button type="button" class="link" data-a="sheetx">Cancel</button></div>
+ ${S.draft.reportBack?'':`<div class="kinds" role="group" aria-label="Post type">${kinds.map(x=>`<button type="button" data-a="kind" data-v="${x}" aria-pressed="${k===x}">${ic(KIND[x][1],22)}${KIND[x][0]}</button>`).join('')}</div>`}
+ <label class="f">${k==='off'?'Your official update':'Your post'}<textarea id="f-text" placeholder="${esc(persona()?.starter||'')}">${esc(S.draft.text)}</textarea></label>
+ ${k==='ex'?`<label class="f">Source link (needed for explanations)<input id="f-src" value="${esc(S.draft.src)}" placeholder="https://"></label>`:''}
+ ${k==='off'?`<p class="xs mute">Official updates are pinned to the top and labeled as coming from a rep.</p>`:''}
+ ${S.draft.err?`<p class="err" role="alert">${esc(S.draft.err)}</p>`:''}
+ <div class="row wrapr"><span class="xs mute">Posting as</span>${chip(myTitle(),isRep()?'rep':'')}<span class="mk">${esc(S.me.college)}</span><span class="mk">${esc(S.me.year)}</span></div>
+ <button class="btn" type="submit">${ic('check',18)} Post</button></form>`}
+function briefSheet(){return `<div class="sheetbg" data-a="briefx"></div><div class="sheet tall" role="dialog" aria-modal="true" aria-label="Your brief"><div class="handle"></div>
+ <div class="row"><h2 style="flex:1">Your brief</h2><button type="button" class="link" data-a="briefx">Close</button></div>${briefBody(true)}</div>`}
+
+/* ================= team view ================= */
+function vTeam(){const t=S.teamTab;
+ const ttabs=`<nav class="tabs" aria-label="Team">${[['session','Session','list'],['summaries','Summaries','star'],['reports','Reports','flag'],['results','Results','vote']].map(([k,l,i])=>`<button data-a="ttab" data-v="${k}"${t===k?' aria-current="page"':''}>${ic(i,22)}${l}${k==='reports'&&S.reports.length&&t!=='reports'?`<span class="badge">${S.reports.length}</span>`:''}</button>`).join('')}</nav>`;
+ const top=`<div class="teamband">Team only · facilitator view</div>`+hdr(`<h2>${t[0].toUpperCase()+t.slice(1)}</h2>`,chip('Session: demo'));
+ if(!S.started)return top+`<main class="body"><div class="card"><div class="row"><div class="col" style="flex:1;align-items:center"><span class="big">${S.joined}</span><span class="xs mute">joined</span></div><div class="col" style="flex:1;align-items:center"><span class="big">4</span><span class="xs mute">reps to pick</span></div></div></div>
+  <div class="card" style="gap:0"><h2 style="margin-bottom:4px">Rep groups</h2>${GROUPS.map(g=>`<div class="lr"><b class="sm" style="flex:1">${groupName(g)}</b><span class="xs mute">1 rep · ${g.size} students, random</span></div>`).join('')}<p class="xs mute" style="margin-top:6px">1 to 5 reps depending on the room. Students are split at random and evenly, so every rep has the same number.</p></div>
+  <button class="btn" data-a="start">Start the session</button></main>`;
+ let body='';
+ if(t==='session')body=`<div class="card"><div class="row">${[['18','joined'],['4','A · Reps'],['7','B · Knowl.'],['7','C · New']].map(([n,l])=>`<div class="col" style="flex:1;align-items:center;gap:0"><span class="big" style="font-size:24px">${n}</span><span class="xs mute">${l}</span></div>`).join('')}</div></div>
+  ${DECISIONS.map((d,i)=>{const st=S.stages[d.id];return `<div class="card"><div class="row"><span class="num">${i+1}</span><h3 style="flex:1">${d.q}</h3></div><div class="row">${dots(st)}<span class="sp"></span><span class="xs mute">Testers see: ${STATUS[st]}</span></div>${NEXT[st]?`<button class="btn ink" data-a="advance" data-v="${d.id}">${NEXT[st]} ${ic('chev',18)}</button>`:'<p class="sm mute">Finished.</p>'}</div>`}).join('')}
+  <div class="card" style="gap:0"><h2 style="margin-bottom:4px">Reps</h2>${GROUPS.map(g=>`<div class="lr"><b class="sm" style="flex:1">${groupName(g)}</b><span class="xs mute">${isRep()&&myGroup().id===g.id?esc(S.me.name):g.rep} · represents ${g.size} students</span></div>`).join('')}</div>`;
+ if(t==='summaries')body=DECISIONS.map(d=>{const s=S.summaries[d.id];return `<div class="card"><h3>${d.q}</h3><span class="xs mute">Written by the hidden teammate. Testers see it when the discussion closes.</span>
+  ${s.text.map((x,i)=>`<label class="f">Bullet ${i+1}${i===d.errorIdx&&x!==d.errorFix?' (planted error)':''}<textarea data-sum="${d.id}" data-i="${i}" style="min-height:56px">${esc(x)}</textarea></label>`).join('')}
+  <div class="row wrapr"><button class="btn ghost" data-a="fixsum" data-v="${d.id}">Fix the planted error</button><button class="btn ghost" data-a="checksum" data-v="${d.id}">${s.checked?'Checked ✓':'Mark checked'}</button></div></div>`}).join('');
+ if(t==='reports')body=`<div class="card"><div class="row"><div class="col" style="flex:1;align-items:center"><span class="big">${S.reports.length}</span><span class="xs mute">reports</span></div><div class="col" style="flex:1;align-items:center"><span class="big">${S.reports.filter(r=>r.caught).length}</span><span class="xs mute">caught the planted error</span></div></div></div>
+  ${S.reports.map(r=>`<div class="card"><div class="row">${chip(r.caught?'Caught the planted error':'Other issue',r.caught?'sun':'')}<span class="sp"></span><span class="xs mute">${r.t}</span></div><p>“${esc(r.text)}”</p><span class="xs mute">${esc(r.label)} · ${DECISIONS.find(d=>d.id===r.d).q}</span><button class="btn ghost" data-a="fixsum" data-v="${r.d}">Fix the summary</button></div>`).join('')||'<div class="card dash"><p class="sm mute">No reports yet. In a tester view, close a discussion and use “Something wrong?” on the summary.</p></div>'}`;
+ if(t==='results')body=DECISIONS.map(d=>{const st=S.stages[d.id];return `<div class="card"><h3>${d.q}</h3><div class="row">${dots(st)}</div>
+  ${GROUPS.map(g=>{const v=groupVotes(d.id,g.id);const tt=total(v);const rv=isRep()&&myGroup().id===g.id?(S.myRepVote[d.id]||'not yet'):REP_VOTES[d.id][g.id];return `<div class="lr"><div class="col" style="flex:1;gap:0"><b class="sm">${groupName(g)}</b><span class="xs mute">students ${pct(v.A,tt)}% A · ${pct(v.B,tt)}% B</span></div><b class="sm">${st==='vote'||st==='result'?'Rep: '+rv:'—'}</b></div>`}).join('')}
+  <label class="f">What changed because of the discussion (optional)<input data-note="${d.id}" value="${esc(S.outcomeNote[d.id])}"></label>
+  ${st==='vote'?`<button class="btn ink" data-a="advance" data-v="${d.id}">Close the vote and show the result</button>`:''}</div>`}).join('');
+ return top+`<main class="body">${body}</main>`+ttabs}
+
+/* ================= presenter panel ================= */
+function vPanel(){const started=S.started;const views=[['rep','A','Rep'],['know','B','Knowl.'],['new','C','New'],['team','','Team']];
+ return `<div class="col" style="gap:6px"><h2>Civic Lens prototype</h2><p class="sm">Three paths through one student-government decision. Other students, posts and votes are simulated; nothing is saved.</p></div>
+ <div class="pbox"><span class="lab">VIEW AS</span><div class="seg" role="group" aria-label="View as">${views.map(([k,l,t])=>`<button data-a="view" data-v="${k}" aria-pressed="${S.view===k}">${l?l+' · ':''}${t}</button>`).join('')}</div>
+  ${started&&S.view!=='team'?`<button class="pbtn" data-a="reroll">Another ${path().label.toLowerCase()} persona</button>`:''}
+  <p class="xs" style="color:#8fa1b1">${started?'Switching shows the same session through another path.':'Pick a path before Start to choose it; otherwise B or C is random. Reps are picked at random.'}</p></div>
+ <div class="pbox"><span class="lab">FACILITATOR (MOVES EACH DECISION)</span>
+  ${!started?`<button class="pbtn sun" data-a="start" ${S.screen==='join'?'disabled':''}>Start the session</button><p class="xs" style="color:#8fa1b1">${S.screen==='join'?'Join first, in the phone.':'Picks reps and hands out paths.'}</p>`
+  :DECISIONS.map((d,i)=>{const st=S.stages[d.id];return `<div class="col" style="gap:6px"><b class="sm">${i+1}. ${d.q}</b><div class="prow"><span class="xs" style="color:#b8c4cf">Now: ${STAGE_NAME[st]}</span>${NEXT[st]?`<button class="pbtn sun" data-a="advance" data-v="${d.id}">${NEXT[st]}</button>`:'<span class="xs">Done</span>'}</div></div>`}).join('<div style="height:1px;background:#2b4166"></div>')}</div>
+ <div class="pbox"><span class="lab">TRY THIS</span><p class="sm" style="color:#dbe3ea">1. Join and start. 2. Open “Your brief” at the top. 3. Open decision 1 and post. 4. Close it and report the summary’s mistake. 5. Start the vote; as Rep you see your students’ percentages. 6. Show the result.</p></div>
+ <button class="pbtn" data-a="restart">Restart the demo</button>`}
+
+/* ================= render ================= */
+function screenHtml(){
+ if(S.view==='team')return vTeam();
+ switch(S.screen){case 'join':return vJoin();case 'wait':return vWait();case 'reveal':return vReveal();
+  case 'decision':return vDecision();default:return S.tab==='activity'?vActivity():S.tab==='college'?vCollege():S.tab==='profile'?vProfile():vHome()}}
+let lastKey='';
+function render(){
+ const ph=document.getElementById('phone');const ae=document.activeElement;const keep={};ph.querySelectorAll('input[id],textarea[id]').forEach(el=>keep[el.id]=el.value);
+ const focusId=ae&&ph.contains(ae)?ae.id:null;const y=app.scrollTop;
+ const openD=[...ph.querySelectorAll('details[data-key]')].reduce((o,d)=>(o[d.dataset.key]=d.open,o),{});
+ const key=S.view+S.screen+S.tab+S.dec+S.teamTab;
+ app.innerHTML=screenHtml();
+ ov.innerHTML=(S.brief&&S.role&&S.view!=='team'?briefSheet():'')+(S.sheet&&S.screen==='decision'&&S.view!=='team'?composer():'')+(S.toast?`<div class="toast" role="status">${esc(S.toast)}</div>`:'');
+ if(key===lastKey)ph.querySelectorAll('details[data-key]').forEach(d=>{if(d.dataset.key in openD)d.open=openD[d.dataset.key]});
+ Object.entries(keep).forEach(([id,v])=>{const el=document.getElementById(id);if(el&&v)el.value=v});
+ if(focusId){const el=document.getElementById(focusId);if(el)el.focus({preventScroll:true})}
+ app.scrollTop=key===lastKey?y:0;lastKey=key;
+ panel.innerHTML=vPanel();
+}
+
+/* ================= actions ================= */
+function startSession(){if(S.started)return;if(!S.me.name){S.me={name:'Alex',college:'Warren',year:'3rd year',major:'Urban Studies'}}
+ S.started=true;S.joined=18;assign(['rep','know','new'].includes(S.view)?S.view:(Math.random()<.2?'rep':null));S.view=S.role.path;S.screen='reveal';say('The facilitator started the session')}
+function advance(id){const st=S.stages[id];const i=STAGES.indexOf(st);if(i>=STAGES.length-1)return;const nx=STAGES[i+1];S.stages[id]=nx;const d=DECISIONS.find(x=>x.id===id);
+ if(nx==='open')notify(`Open: ${d.q}`,'Read the options and add your view.',id);
+ if(nx==='closed')notify(`Closed: ${d.q}`,'Check the summary for mistakes.',id);
+ if(nx==='vote'){notify(`Voting is open: ${d.q}`,isRep()?'Watch how your students lean, then cast yours.':'Tell your rep what you think.',id);simulateVotes(id)}
+ if(nx==='result')notify(`Result is in: ${d.q}`,'See how each rep voted.',id);
+ say(`${d.q} → ${STAGE_NAME[nx]}`)}
+function simulateVotes(id){const gid=myGroup().id;const target={...S.votes[id][gid]};S.votes[id][gid]={A:0,B:0,N:0};let n=0;const order=[];
+ Object.entries(target).forEach(([k,v])=>{for(let i=0;i<v;i++)order.push(k)});order.sort(()=>Math.random()-.5);
+ const tick=()=>{if(n>=order.length||S.stages[id]!=='vote'){S.votes[id][gid]=target;render();return}S.votes[id][gid][order[n++]]++;render();setTimeout(tick,1300)};setTimeout(tick,900)}
+const A={
+ go:v=>{S.screen=v;S.err=''},
+ tab:v=>{S.screen='app';S.tab=v;if(v==='activity')S.unread=0},
+ enter:()=>{S.screen='app';S.tab='home';if(S.stages.d1==='draft'){S.stages.d1='open';S.stages.d2='open';notify('Two decisions are open','Read both and add your view.','d1')}},
+ start:()=>startSession(),
+ open:v=>{S.screen='decision';S.dec=v;S.did.seen[v]=true;S.filter='all';S.replyTo=null;S.openReport=null;if(S.view==='team')S.view=S.role?.path||'new'},
+ filter:v=>{S.filter=v},compose:()=>{S.sheet=true;S.draft={kind:isRep()?'off':'q',text:'',src:'',err:''}},
+ sheetx:()=>{S.sheet=null},kind:v=>{S.draft.text=document.getElementById('f-text')?.value||S.draft.text;S.draft.kind=v},
+ brief:()=>{S.brief=true},briefx:()=>{S.brief=false},
+ reply:v=>{S.replyTo=v},replyx:()=>{S.replyTo=null},report:v=>{S.openReport=v},reportx:()=>{S.openReport=null},
+ vote:v=>{S.myVote[S.dec]=v},star:v=>{S.myStar[S.dec]=S.myStar[S.dec]===v?undefined:v;if(!S.myStar[S.dec])delete S.myStar[S.dec]},
+ repvote:v=>{S.myRepVote[S.dec]=v},
+ reportback:()=>{const d=DECISIONS.find(x=>x.id===S.dec);S.sheet=true;S.draft={kind:'off',reportBack:true,text:`Report-back: the reps chose ${d.opts.find(o=>o.k===(S.myRepVote[d.id]||'B'))?.t.toLowerCase()||'an option'}. I voted ${S.myRepVote[d.id]||'with the majority'} because `,src:'',err:''}},
+ view:v=>{if(v==='team'){S.view='team';return}
+  if(S.started&&S.role?.path!==v){assign(v);S.myVote={};S.myRepVote={};say(`Now viewing path ${PATHS[v].letter}: ${PATHS[v].label}`)}
+  S.view=v;if(S.started&&['join','wait'].includes(S.screen))S.screen='app'},
+ reroll:()=>{const k=S.role.path;const others=PATHS[k].personas.filter(p=>p.id!==S.role.persona);S.role.persona=pick(others).id;say(`New persona: ${persona().title}`)},
+ advance:v=>advance(v),ttab:v=>{S.teamTab=v},
+ fixsum:v=>{const d=DECISIONS.find(x=>x.id===v);S.summaries[v].text[d.errorIdx]=d.errorFix;S.summaries[v].checked=true;say('Summary fixed and marked checked')},
+ checksum:v=>{S.summaries[v].checked=!S.summaries[v].checked},
+ restart:()=>{S=fresh()},
+};
+document.addEventListener('click',e=>{
+ if(e.target.id==='demofab'){S.panel=!S.panel;panel.classList.toggle('open',S.panel);e.target.setAttribute('aria-expanded',S.panel);return}
+ const el=e.target.closest('[data-a]');if(!el||el.disabled)return;e.preventDefault();
+ const f=A[el.dataset.a];if(f){f(el.dataset.v);render()}});
+document.addEventListener('toggle',e=>{const d=e.target;if(!(d instanceof HTMLDetailsElement)||!d.dataset.key)return;
+ if(d.dataset.key.startsWith('exp-')&&d.open&&!S.did.explainer){S.did.explainer=true;setTimeout(render,0)}
+ if(d.dataset.key==='brief')S.homeBriefOpen=d.open;
+ if(d.dataset.key.startsWith('exp-')&&!d.open){S.closedExp={...(S.closedExp||{}),[d.dataset.key.slice(4)]:true}}},true);
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&(S.brief||S.sheet)){S.brief=false;S.sheet=null;render()}});
+document.addEventListener('input',e=>{const t=e.target;
+ if(t.dataset.sum){S.summaries[t.dataset.sum].text[+t.dataset.i]=t.value}
+ if(t.dataset.note){S.outcomeNote[t.dataset.note]=t.value}
+ if(t.id==='f-text')S.draft.text=t.value;if(t.id==='f-src')S.draft.src=t.value});
+document.addEventListener('submit',e=>{e.preventDefault();const f=e.target.dataset.f;
+ if(f==='join'){const g=id=>document.getElementById(id).value.trim();const m={name:g('f-name'),college:g('f-college'),year:g('f-year'),major:g('f-major')};
+  S.err=!m.name?'Enter a name or nickname.':!m.college?'Choose your college.':!m.year?'Choose your year.':'';
+  if(!S.err){S.me=m;S.screen='wait';const tick=()=>{if(S.screen!=='wait'||S.started)return;if(S.joined<18){S.joined++;render();setTimeout(tick,500)}};setTimeout(tick,500)}}
+ if(f==='post'){const text=(document.getElementById('f-text')?.value||'').trim();const src=(document.getElementById('f-src')?.value||'').trim();const k=S.draft.kind;
+  S.draft.err=!text?'Write something first.':k==='ex'&&!/^https?:\/\/\S+\.\S+/.test(src)?'Explanations need a source link that starts with https://':'';
+  if(!S.draft.err){S.posts.push(post(S.dec,'me',k,text,{src:k==='ex'?src.replace(/^https?:\/\//,''):'',t:'just now'}));
+   S.did.post=true;if(k==='ex')S.did.ex=true;if(k==='op')S.did.op=true;if(k==='q')S.did.q=true;if(k==='off')S.did.off[S.dec]=true;if(S.draft.reportBack)S.did.reportBack=true;S.sheet=null;
+   const mine=S.posts[S.posts.length-1];
+   if(!S.draft.reportBack){const responder=pick(Object.keys(PEOPLE).filter(n=>PEOPLE[n].path!==S.role.path&&PEOPLE[n].path!=='rep'));
+    setTimeout(()=>{mine.replies.push(rep(responder,k==='q'?'Good question. The explainer at the top covers part of it.':k==='off'?'Thanks for posting this. Will you share how the vote goes?':'I see it differently, but that’s a fair point.','just now'));
+     notify(`${responder} replied to your post`,`${PEOPLE[responder].label}: ${mine.replies.at(-1).text}`,mine.d);render()},3500)}
+   S.draft={kind:'q',text:'',src:'',err:''};say(k==='off'?'Official update posted and pinned.':'Posted. Everyone sees it now.')}}
+ if(f==='reply'){const text=(document.getElementById('f-reply')?.value||'').trim();if(text){const p=S.posts.find(x=>x.id===e.target.dataset.v);p.replies.push(rep('me',text,'just now'));S.did.reply=true;S.replyTo=null;say('Reply posted.')}}
+ if(f==='report'){const text=(document.getElementById('f-report')?.value||'').trim();if(text){const d=DECISIONS.find(x=>x.id===e.target.dataset.v);
+  S.reports.unshift({d:d.id,who:'me',text,label:myLabel(),t:'just now',caught:/[0-9]|wrong|error|not|actually/i.test(text)});S.did.report=true;S.openReport=null;say('Sent privately to the facilitator.')}}
+ render()});
+render();
+}
+</script>
+</body>
+</html>
