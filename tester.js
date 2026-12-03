@@ -62,12 +62,14 @@ function map(){const c=me()?.college||'Warren';return `<div class="map" role="im
 const kindTag=k=>`<span class="chip ${k==='off'?'sun':'soft'}">${ic(KIND[k][1],14)}${KIND[k][0]}</span>`;
 
 /* ================= tasks (from the persona brief), derived from real actions ================= */
-function did(){const m=me();const mineP=store.posts.filter(p=>p.author_id===m.id);const top=mineP.filter(p=>!p.parent_id);
+const curDec=()=>store.stages.d1==='result'?'d2':'d1';
+const starterFor=pe=>typeof pe.starter==='string'?pe.starter:(pe.starter[curDec()]||'');
+function did(){const dc=curDec();const m=me();const mineP=store.posts.filter(p=>p.author_id===m.id&&p.decision_id===dc);const top=mineP.filter(p=>!p.parent_id);
  return{explainer:S.explainer,ex:top.some(p=>p.kind==='ex'),op:top.some(p=>p.kind==='op'),q:top.some(p=>p.kind==='q'),
-  off:DECISIONS.every(d=>top.some(p=>p.decision_id===d.id&&p.kind==='off'&&!p.report_back)),reply:mineP.some(p=>p.parent_id),
-  report:store.mine.reports.length>0,reportBack:top.some(p=>p.report_back)}}
+  off:top.some(p=>p.kind==='off'&&!p.report_back),reply:mineP.some(p=>p.parent_id),
+  report:store.mine.reports.includes(dc),reportBack:top.some(p=>p.report_back)}}
 const reportBackDone=d=>store.posts.some(p=>p.author_id===me().id&&p.report_back&&p.decision_id===d);
-function taskDone(t){const D=did();const hasV=Object.keys(store.mine.votes).length>0;
+function taskDone(t){const D=did();const dc=curDec();const hasV=!!store.mine.votes[dc];
   if(/official update/i.test(t))return D.off;
   if(/report-back/i.test(t))return D.reportBack;
   if(/explainer/i.test(t))return D.explainer;
@@ -75,17 +77,17 @@ function taskDone(t){const D=did();const hasV=Object.keys(store.mine.votes).leng
   if(/Ask a question/i.test(t))return D.q;
   if(/Answer|Reply|Correct/i.test(t))return D.reply;
   if(/report any mistake/i.test(t))return D.report;
-  if(/cast yours/i.test(t))return Object.keys(store.mine.rep_votes).length>0;
-  if(/Vote/i.test(t))return hasV&&Object.keys(store.mine.stars).length>0;
+  if(/cast yours/i.test(t))return !!store.mine.rep_votes[dc];
+  if(/Vote/i.test(t))return hasV&&!!store.mine.stars[dc];
   return false}
 const tasks=()=>(persona()?.tasks||[]).map(t=>[t,taskDone(t)]);
 function briefBody(full,noHead){const pa=path(),pe=persona(),td=tasks(),done=td.filter(x=>x[1]).length;if(!pe)return '';
  return `${noHead?'':`<div class="row">${pathBadge()}<div class="col" style="gap:0"><span class="xs mute">Path ${pa.letter} · ${pa.label}</span><b style="font-size:20px">${esc(pe.title)}</b></div></div>`}
   <p class="sm">${esc(pe.sit)}</p>
   <div class="col" style="gap:2px"><span class="eyebrow">You care about</span><b>${esc(pe.cares)}</b></div>
-  <div class="col" style="gap:6px"><div class="row"><span class="eyebrow" style="flex:1">Your tasks</span><span class="xs mute">${done} of ${td.length} done</span></div>
+  <div class="col" style="gap:6px"><div class="row"><span class="eyebrow" style="flex:1">Your tasks · ${esc(DECISIONS.find(x=>x.id===curDec()).q)}</span><span class="xs mute">${done} of ${td.length} done</span></div>
    ${td.map(([t,d])=>`<div class="todo${d?' done':''}" role="listitem"><span class="box">${d?ic('check',14):''}</span><span>${esc(t)}</span></div>`).join('')}</div>
-  ${full?`<div class="card dash" style="padding:10px 12px"><span class="eyebrow">Stuck? Try starting with</span><i class="sm">“${esc(pe.starter)}”</i></div>${repCard()}`:''}`}
+  ${full?`<div class="card dash" style="padding:10px 12px"><span class="eyebrow">Stuck? Try starting with</span><i class="sm">“${esc(starterFor(pe))}”</i></div>${repCard()}`:''}`}
 
 /* ================= screens: join, wait, reveal ================= */
 function vJoin(){const m=S.form;const o=(l,v)=>['<option value="">Choose</option>',...l.map(x=>`<option${x===v?' selected':''}>${x}</option>`)].join('');
@@ -145,16 +147,17 @@ function vProfile(){const m=me();const kv=(k,v)=>`<div class="lr"><span class="m
 /* ================= decision ================= */
 function stagebar(st){const n=STAGES.indexOf(st);return `<div class="stagebar" aria-label="This decision’s stage">${['Open','Closed','Vote','Result'].map((l,i)=>`<div class="${i+1<n?'on':i+1===n?'now':''}"><i></i>${i+1}. ${l}</div>`).join('')}</div>`}
 function postHtml(p,canReply){const a=author(p.author_id);const rs=repliesOf(p.id);
- return `<article class="post${p.kind==='ex'?' pin':''}${p.kind==='off'?' off':''}${p.author_id===me().id?' mine':''}"><div class="row wrapr">${kindTag(p.kind)}${p.kind==='off'||p.kind==='ex'?chip('Pinned'):''}</div>
+ return `<article class="post${p.kind==='ex'?' pin':''}${p.kind==='off'?' off':''}${p.author_id===me().id?' mine':''}"><div class="row wrapr">${kindTag(p.kind)}${p.kind==='off'?chip('Pinned · official update'):p.kind==='ex'?chip('Pinned · explanation'):''}</div>
   <p>${esc(p.body)}</p>${p.source_url?`<p class="xs mute">Source: <a class="srclink" href="${esc(p.source_url)}" target="_blank" rel="noopener noreferrer">${esc(p.source_url.replace(/^https?:\/\//,''))}</a></p>`:''}
   <div class="who">${av(a.name,a.rep?'rep':'')}<div class="col" style="flex:1;gap:3px"><span><b>${esc(a.name)}</b> <span class="xs mute">· ${ago(p.created_at)}</span></span><span class="row wrapr" style="gap:4px">${chip(a.label,a.rep?'rep':'')}<span class="mk">${esc(a.college)}</span><span class="mk">${esc(a.year||'')}</span>${a.major?`<span class="mk">${esc(a.major)}</span>`:''}</span></div></div>
-  ${rs.length?`<div class="reply">${rs.map(r=>{const ra=author(r.author_id);return `<div class="col" style="gap:2px"><p class="sm">${esc(r.body)}</p><span class="xs mute"><b>${esc(ra.name)}</b> · ${esc(ra.label)} · ${ago(r.created_at)}</span></div>`}).join('')}</div>`:''}
+  ${rs.length?`<details class="exp" data-key="rp-${p.id}"><summary>${rs.length} ${rs.length===1?'reply':'replies'}</summary><div class="in">${rs.map(r=>{const ra=author(r.author_id);return `<div class="col" style="gap:2px"><p class="sm">${esc(r.body)}</p><span class="xs mute"><b>${esc(ra.name)}</b> · ${esc(ra.label)} · ${ago(r.created_at)}</span></div>`}).join('')}</div></details>`:''}
   ${canReply?(S.replyTo===p.id?`<form class="col" data-f="reply" data-v="${p.id}"><label class="f">Your reply<textarea id="f-reply" style="min-height:70px"></textarea></label><div class="row"><button class="btn" style="width:auto;min-height:42px" type="submit">Reply</button><button type="button" class="btn ghost" data-a="replyx">Cancel</button></div></form>`
    :`<button class="link" data-a="reply" data-v="${p.id}">${isRep()&&p.kind==='q'?'Answer as rep':'Reply'}</button>`):''}</article>`}
 function discussion(d,canPost){const all=store.posts.filter(p=>p.decision_id===d.id);const ps=tops(d.id).filter(p=>S.filter==='all'||p.kind===S.filter);
  const sorted=[...ps.filter(p=>p.kind==='off'),...ps.filter(p=>p.kind==='ex'),...ps.filter(p=>p.kind!=='ex'&&p.kind!=='off').reverse()];
  return `<div class="row"><h2>Discussion</h2><span class="mute b">${all.length}</span></div>
   <div class="filters" role="group" aria-label="Filter posts">${[['all','All'],['off','Official'],['q','Questions'],['op','Opinions'],['ex','Explanations']].map(([k,l])=>`<button class="fchip" data-a="filter" data-v="${k}" aria-pressed="${S.filter===k}">${k!=='all'?ic(KIND[k][1],14):''}${l}</button>`).join('')}</div>
+  <p class="xs mute">Official updates and explanations are pinned to the top automatically.</p>
   ${sorted.map(p=>postHtml(p,canPost)).join('')||'<p class="mute sm">No posts of this type yet.</p>'}`}
 function summaryCard(d){const s=store.summaries[d.id];const open=S.openReport===d.id;const sent=store.mine.reports.includes(d.id);
  if(!s)return `<div class="card hi"><div class="row">${chip('AI summary · being prepared','sun')}</div><h3>What students said</h3><p class="sm mute">The summary will show up here in a moment. This page updates on its own.</p></div>`;
@@ -166,7 +169,7 @@ function stackBar(v,d){const t=v.A+v.B+v.N;return `<div class="stack" role="img"
   <div class="row wrapr" style="gap:12px">${d.opts.map((o,i)=>`<span class="xs"><span style="display:inline-block;width:10px;height:10px;border-radius:2px;background:${i?'var(--sun)':'var(--navy)'};margin-right:4px"></span>${o.k} · ${o.t} <span class="pct">${pct(v[o.k],t)}%</span></span>`).join('')}<span class="xs"><span style="display:inline-block;width:10px;height:10px;border-radius:2px;background:#9aa6b8;margin-right:4px"></span>Not sure <span class="pct">${pct(v.N,t)}%</span></span></div>`}
 function voteStudent(d){const my=store.mine.votes[d.id],star=store.mine.stars[d.id];const ps=tops(d.id);const g=myGroup();
  return `<div class="card hi"><h2>Your vote</h2><p class="sm mute">Goes to ${esc(g.rep)}, your ${groupName(g)} rep. They see your group’s percentages, not your name.</p>
-  <div class="vts">${d.opts.map(o=>`<button class="vt" data-a="vote" data-v="${o.k}" aria-pressed="${my===o.k}">${ic(o.ic,20)}${o.k} · ${o.t}</button>`).join('')}</div>
+  <div class="vts">${d.opts.map(o=>`<button class="vt" data-a="vote" data-v="${o.k}" aria-pressed="${my===o.k}">${o.k} · ${o.t}</button>`).join('')}</div>
   <button class="vt" style="min-height:46px" data-a="vote" data-v="N" aria-pressed="${my==='N'}">Not sure</button></div>
  <div class="card"><h2>Which post helped you decide?</h2><p class="sm mute">Star one. Stars show which posts mattered most.</p>
   ${ps.map(p=>{const a=author(p.author_id);return `<div class="lr"><div class="col" style="flex:1;gap:2px"><span class="xs"><b>${esc(a.name)}</b> · ${esc(a.label)}</span><span class="sm">${esc(p.body)}</span></div><button class="star" data-a="star" data-v="${p.id}" aria-pressed="${star===p.id}" aria-label="Star this post">${ic('star',18)}</button></div>`}).join('')||'<p class="sm mute">No posts to star.</p>'}</div>
@@ -186,7 +189,9 @@ function results(d){const R=store.results[d.id];if(!R)return `<div class="card d
  const {tally,win}=winnerOf(d.id);const wo=d.opts.find(o=>o.k===win);
  const all=rows.reduce((t,r)=>({A:t.A+r.v.A,B:t.B+r.v.B,N:t.N+r.v.N}),{A:0,B:0,N:0});
  const note=store.notes[d.id];
- return `<div class="card hi"><div class="row" style="align-items:flex-start">${ic('check',26)}<h2 style="font-size:22px">${wo?`Reps chose: ${wo.t}, ${Math.max(tally.A,tally.B)} to ${Math.min(tally.A,tally.B)}`:'No decision: the reps tied'}</h2></div>
+ return `<div class="card hi win"><span class="eyebrow">${d.kind==='final'?'Final result':'Reps’ advice'}</span>
+   <h1>${wo?`${esc(wo.t)} wins`:'The reps tied'}</h1>
+   ${d.opts.map(o=>{const n=tally[o.k],tt=tally.A+tally.B,w=o.k===win;return `<div class="resrow${w?' w':''}"><div class="row"><b>${esc(o.t)}</b>${w?'<span class="chip sun">Winner</span>':''}<span class="sp"></span><span class="big">${n}</span><span class="xs mute">${n===1?'rep vote':'rep votes'}</span></div><span class="bar${w?' lead':''}"><i style="width:${pct(n,tt)}%"></i></span></div>`}).join('')}
    ${note?`<p class="sm"><b>What changed:</b> ${esc(note)}</p>`:''}</div>
  <div class="card"><h3>Where the room landed</h3>${stackBar(all,d)}</div>
  <div class="card" style="gap:0"><h2>How each rep voted</h2><p class="xs mute" style="margin-bottom:4px">Next to how their students leaned</p>
@@ -207,7 +212,7 @@ function vDecision(){const d=DECISIONS.find(x=>x.id===S.dec);const st=store.stag
  if(st==='result')part=results(d);
  return hdr(`${back('home','All decisions')}<span class="sm mute">Decision ${d.id.slice(1)} of 2</span>`,briefBtn())+stagebar(st)+`<main class="body">
   <div class="col" style="gap:6px"><div class="row wrapr">${kindChip(d)}<span class="xs mute">${d.body} · ${d.date}</span></div><h1>${d.q}</h1><p class="mute">${d.sum}</p></div>
-  <div class="opts">${d.opts.map(o=>`<div class="opt"><div class="row"><span class="k">${o.k}</span>${ic(o.ic,22)}</div><b>${o.t}</b><span class="xs mute">${o.d}</span></div>`).join('')}</div>
+  <div class="opts">${d.opts.map(o=>`<div class="opt"><div class="row"><span class="k">${o.k}</span></div><b>${o.t}</b>${o.d?`<span class="xs mute">${o.d}</span>`:''}</div>`).join('')}</div>
   ${explainer(d)}
   ${part}</main>${canPost?`<button class="fab" data-a="compose">${ic('plus',20)}Post</button>`:''}`}
 function composer(){const k=S.draft.kind;const kinds=isTeam()?['off','q','op','ex']:isRep()?['off','q','op']:['q','op','ex'];
@@ -215,7 +220,7 @@ function composer(){const k=S.draft.kind;const kinds=isTeam()?['off','q','op','e
  <div class="row"><h2 style="flex:1">${S.draft.reportBack?'Report back':'Add to the discussion'}</h2><button type="button" class="link" data-a="sheetx">Cancel</button></div>
  ${S.draft.reportBack?'':`<div class="kinds" role="group" aria-label="Post type" style="grid-template-columns:repeat(${kinds.length},1fr)">${kinds.map(x=>`<button type="button" data-a="kind" data-v="${x}" aria-pressed="${k===x}">${ic(KIND[x][1],22)}${KIND[x][0]}</button>`).join('')}</div>`}
  <label class="f">${k==='off'?'Your official update':'Your post'}<textarea id="f-text" placeholder="${esc(persona()?.starter||'')}">${esc(S.draft.text)}</textarea></label>
- ${k==='ex'?`<label class="f">Source link (needed for explanations)<input id="f-src" value="${esc(S.draft.src)}" placeholder="https://"></label>`:''}
+ ${k==='ex'?`<label class="f">Source link (optional)<input id="f-src" value="${esc(S.draft.src)}" placeholder="ucsd.edu/page" autocapitalize="none" autocorrect="off" inputmode="url"></label>`:''}
  ${k==='off'?`<p class="xs mute">Official updates are pinned to the top and labeled as coming from a rep.</p>`:''}
  ${S.draft.err?`<p class="err" role="alert">${esc(S.draft.err)}</p>`:''}
  <div class="row wrapr"><span class="xs mute">Posting as</span>${chip(myTitle(),isRep()||isTeam()?'rep':'')}<span class="mk">${esc(me().college)}</span><span class="mk">${esc(me().year)}</span></div>
@@ -330,10 +335,10 @@ document.addEventListener('submit',async e=>{e.preventDefault();const f=e.target
   S.form=m;S.err=!m.name?'Enter a name or nickname.':!m.college?'Choose your college.':!m.year?'Choose your year.':TEAM_MODE&&(!m.label||!m.pass)?'Team posts need a title and the team passcode.':'';
   if(!S.err){S.busy=true;render();try{await DB.join(m);S.err='';S.busy=false;await sync('all')}catch(er){S.busy=false;S.err=/session code does not exist/i.test(er.message||'')?'This session isn’t open yet. Check the code in your link, or ask the facilitator.':(er.message||'Could not join. Try again.');render()}}else render();return}
  if(f==='post'){const text=g('f-text');const src=g('f-src');const k=S.draft.kind;
-  S.draft.err=!text?'Write something first.':k==='ex'&&!/^https?:\/\/\S+\.\S+/.test(src)?'Explanations need a source link that starts with https://':'';
+  S.draft.err=!text?'Write something first.':k==='ex'&&src&&!/^(https?:\/\/)?[^\s\/]+\.[^\s]{2,}/i.test(src)?'That doesn’t look like a link. Leave it blank or paste one like ucsd.edu/page':'';
   if(S.draft.err){render();return}
   S.busy=true;render();
-  try{await DB.post({decision:S.dec,kind:k,body:text,src:k==='ex'?src:'',reportBack:S.draft.reportBack});S.sheet=null;S.draft={kind:'q',text:'',src:'',err:''};S.busy=false;
+  try{await DB.post({decision:S.dec,kind:k,body:text,src:k==='ex'&&src?(/^https?:\/\//i.test(src)?src:'https://'+src):'',reportBack:S.draft.reportBack});S.sheet=null;S.draft={kind:'q',text:'',src:'',err:''};S.busy=false;
    say(k==='off'?'Official update posted and pinned.':'Posted. Everyone sees it now.');await sync(new Set(['posts']))}
   catch(er){S.busy=false;S.draft.err=er.message;render()}return}
  if(f==='reply'){const text=g('f-reply');if(!text)return;S.busy=true;

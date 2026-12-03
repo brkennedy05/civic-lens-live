@@ -219,3 +219,9 @@ details.exp>summary{padding:16px 18px}details.exp .in{padding:0 18px 18px;gap:12
 .tbtn{border-radius:14px!important;font-weight:600!important}
 .grid{gap:24px!important}
 @media (max-width:860px){.body{padding:22px 20px 28px}}
+/* results: obvious winner */
+.win{gap:18px;padding:24px 20px}.win h1{font-size:44px}
+.resrow{display:flex;flex-direction:column;gap:8px}.resrow .big{font-size:34px}
+.resrow .bar{height:18px;border-radius:9px}.resrow .bar i{background:#b9c2d0}.resrow.w .bar i{background:var(--sun)}
+.resrow:not(.w) b{color:var(--mute);font-weight:500}.resrow.w b{font-size:20px}
+.resrow:not(.w) .big{color:var(--mute)}
